@@ -27,6 +27,17 @@
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 
+uint32_t calc_arr(int freq){
+	int clock = 4 * pow(10, 6);
+	int psc = 0;
+	int arr = clock/((psc + 1) * freq);
+	return arr;
+}
+
+uint32_t calc_ccr1(uint32_t arr, float duty_cycle){
+	return (duty_cycle * (arr + 1)) - 1;
+}
+
 
 
 void tim2_init(){
@@ -43,20 +54,26 @@ void tim2_init(){
 
 
 volatile int increment = 100;
-volatile int duty_cycle = 5;
+//volatile int duty_cycle = 5;
+volatile float duty_cycle = 0.5;
+
+
 
 volatile char* type = "sine";
+volatile uint16_t voltage = 0;
+volatile int32_t volt_increment = 300;
 
 //uint32_t ccr1_f100_vals[] = {7999, 15999, 23999, 31999, 39999, 47999, 55999, 63999, 71999};
 
-uint32_t ccr1_f100_vals[] = {999, 1999, 2999, 3999, 4999, 5999, 6999, 7999, 8999};
-uint32_t ccr1_f200_vals[] = {499, 999, 1499, 1999, 2499, 2999, 3499, 3999, 4499};
-uint32_t ccr1_f300_vals[] = {332, 665, 999, 1332, 1665, 1999, 2332, 2665, 2999};
-uint32_t ccr1_f400_vals[] = {249, 499, 749, 999, 1249, 1498, 1748, 1998, 2248};
-uint32_t ccr1_f500_vals[] = {199, 399, 599, 799, 999, 1198, 1398, 1598, 1798};
+//uint32_t ccr1_f100_vals[] = {999, 1999, 2999, 3999, 4999, 5999, 6999, 7999, 8999};
+//uint32_t ccr1_f200_vals[] = {499, 999, 1499, 1999, 2499, 2999, 3499, 3999, 4499};
+//uint32_t ccr1_f300_vals[] = {332, 665, 999, 1332, 1665, 1999, 2332, 2665, 2999};
+//uint32_t ccr1_f400_vals[] = {249, 499, 749, 999, 1249, 1498, 1748, 1998, 2248};
+//uint32_t ccr1_f500_vals[] = {199, 399, 599, 799, 999, 1198, 1398, 1598, 1798};
 
 
-//uint32_t[] ccr1_vals[] = {ccr1_f100_vals, ccr1_f200_vals, ccr1_f300_vals, ccr1_f400_cals, ccr1_f500_vals};
+uint32_t sine_vals[] = {1000, 1766, 1984, 1500, 658, 60, 134, 826, 1642};
+
 
 uint16_t high_voltage;
 uint16_t low_voltage;
@@ -66,17 +83,31 @@ void TIM2_IRQHandler(void){
 
 	if(TIM2->SR & TIM_SR_UIF){
 		TIM2->SR &= ~(TIM_SR_UIF);
-		DAC_write(0x3000, high_voltage);
+//		voltage = 0;
+//		DAC_write(0x3000, high_voltage);
+		if(type == "triangle"){
+			volt_increment = -100;
+			voltage = voltage + volt_increment;
+			TIM2->CCR1 = 5;
+
+		} else {
+			voltage = 0;
+		}
+		DAC_write(voltage);
 	}
 
 	if(TIM2->SR & TIM_SR_CC1IF){
 		TIM2->SR &= ~(TIM_SR_CC1IF);
-		DAC_write(0x3000, low_voltage);
+		voltage = voltage + volt_increment;
+		uint16_t value = DAC_volt_conv(voltage);
+
+
+//		DAC_write(0x3000, low_voltage);
+		DAC_write(value);
+
+
 	}
 
-
-
-//	TIM2->CCR1 = ccr1_f100_vals[duty_cycle - 1];
 
 }
 
@@ -112,66 +143,114 @@ int main(void)
   high_voltage = DAC_volt_conv(2000);
   low_voltage = DAC_volt_conv(1000);
 
+  uint32_t new_ccr1 = TIM2->CCR1;
+  uint32_t new_arr = TIM2->ARR;
+
   keypad_init();
   DAC_init();
   tim2_init();
 
-//  RCC->CFGR = ((RCC->CFGR & ~(RCC_CFGR_MCOSEL)) | (RCC_CFGR_MCOSEL_0));
-
   //need to figure out how to change clock speed to 32 Mhz, idk if this matters too much
+
 
   while (1)
   {
 
 	  int input_num = key_pressed();
 
+	  // move code so that it changes the arr, ccr1, etc anytime
+	  // the button is pressed
+
 	  if(input_num != -1){
+
+		  TIM2->CR1 &= ~(TIM_CR1_CEN);
+
+		  new_arr = TIM2->ARR;
+		  new_ccr1 = TIM2->CCR1;
+
 		  if(input_num >= 1 && input_num <= 5){
+//			  TIM2->CR1 &= ~(TIM_CR1_CEN);
 			  increment = input_num * 100;
+			  volt_increment = increment * 3;
+//			  new_arr = calc_arr(increment);
+//			  new_ccr1 = calc_ccr1(new_arr, duty_cycle);
+//			  TIM2->ARR = new_arr;
+//			  TIM2->CCR1 = new_ccr1;
+			  //TIM2->CNT &= ~(0xFFFF);
+//			  TIM2->CR1 |= (TIM_CR1_CEN);
 		  }
+		  if(input_num >= 6 && input_num <= 9){
+			  type = input_num;
+		  }
+
+
 		  if(input_num == 6){
-			 type = "sine";
+			 type = "sine"; //sine
 		  }
 		  if(input_num == 7){
-			 type = "triangle";
+			 type = "triangle"; //triangle
 		  }
 		  if(input_num == 8){
-			 type = "sawtooth";
+			 type = "sawtooth"; // sawtooth
+			 volt_increment = 100;
+			// new_arr = calc_arr(increment);
+			 new_ccr1 = 5;
 		  }
 		  if(input_num == 9){
-			 type = "square";
+			 type = "square"; //square
+			 //new_arr = calc_arr(increment);
+		     new_ccr1 = calc_ccr1(new_arr, duty_cycle);
 		  }
 
-		  if(input_num == 10 && duty_cycle > 1){
-			  duty_cycle--;
+		  if(input_num == 10 && duty_cycle > 0.1){
+//			  duty_cycle--;
+			  duty_cycle = duty_cycle - 0.1;
 		  }
 		  if(input_num == 11){
-			  duty_cycle = 5;
+//			  duty_cycle = 5;
+			  duty_cycle = 0.5;
 		  }
-		  if(input_num == 12 && duty_cycle < 9){
-			  duty_cycle++;
+		  if(input_num == 12 && duty_cycle < 0.9){
+//			  duty_cycle++;
+			  duty_cycle = duty_cycle + 0.1;
 		  }
 
-			if(increment == 100){
-				TIM2->ARR = 9999;
-				TIM2->CCR1 = ccr1_f100_vals[duty_cycle - 1];
-			}
-			if(increment == 200){
-				TIM2->ARR = 4999;
-				TIM2->CCR1 = ccr1_f200_vals[duty_cycle - 1];
-			}
-			if(increment == 300){
-				TIM2->ARR = 3332;
-				TIM2->CCR1 = ccr1_f300_vals[duty_cycle - 1];
-			}
-			if(increment == 400){
-				TIM2->ARR = 2499;
-				TIM2->CCR1 = ccr1_f400_vals[duty_cycle - 1];
-			}
-			if(increment == 500){
-				TIM2->ARR = 1999;
-				TIM2->CCR1 = ccr1_f500_vals[duty_cycle - 1];
-			}
+		  TIM2->ARR = new_arr;
+		  TIM2->CCR1 = new_ccr1;
+
+		  TIM2->CR1 |= (TIM_CR1_CEN);
+
+
+
+
+
+//			if(increment == 100){
+//				TIM2->ARR = 9999;
+//				TIM2->CCR1 = ccr1_f100_vals[duty_cycle - 1];
+////				volt_increment = 300;
+//			}
+//			if(increment == 200){
+//				TIM2->ARR = 4999;
+//				TIM2->CCR1 = ccr1_f200_vals[duty_cycle - 1];
+////				volt_increment = 600;
+//			}
+//			if(increment == 300){
+//				TIM2->ARR = 3332;
+//				TIM2->CCR1 = ccr1_f300_vals[duty_cycle - 1];
+////				volt_increment = 900;
+//			}
+//			if(increment == 400){
+//				TIM2->ARR = 2499;
+//				TIM2->CCR1 = ccr1_f400_vals[duty_cycle - 1];
+////				volt_increment = 1200;
+//			}
+//			if(increment == 500){
+//				TIM2->ARR = 1999;
+//				TIM2->CCR1 = ccr1_f500_vals[duty_cycle - 1];
+////				volt_increment = 1500;
+//			}
+
+
 	  }
 
 
@@ -218,7 +297,7 @@ void SystemClock_Config(void)
   */
   RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
                               |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
-  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_MSI;
   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;

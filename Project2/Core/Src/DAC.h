@@ -1,8 +1,8 @@
 #include "main.h"
 
-void DAC_write(uint16_t command, uint16_t data){
+void DAC_write(uint16_t data){
 	  //combine the command value and the digital value
-	  uint16_t res = (command | data);
+	  uint16_t res = (0x3000 | data);
 	  //wait until the tx buffer is empty
 	  while(!(SPI1->SR & SPI_SR_TXE));
 	  //write to the dac
