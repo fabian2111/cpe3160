@@ -59,8 +59,12 @@ volatile float duty_cycle = 0.5;
 
 
 
-volatile char* type = "sine";
-volatile uint16_t voltage = 0;
+//volatile char* type = "sine";
+
+// types: 6 - sine, 7 - triangle, 8 - sawtooth, 9 - square
+int type = 9;
+
+volatile uint16_t voltage = 3000;
 volatile int32_t volt_increment = 300;
 
 //uint32_t ccr1_f100_vals[] = {7999, 15999, 23999, 31999, 39999, 47999, 55999, 63999, 71999};
@@ -72,45 +76,68 @@ volatile int32_t volt_increment = 300;
 //uint32_t ccr1_f500_vals[] = {199, 399, 599, 799, 999, 1198, 1398, 1598, 1798};
 
 
-uint32_t sine_vals[] = {1000, 1766, 1984, 1500, 658, 60, 134, 826, 1642};
+//uint32_t sine_vals[] = {1000, 1766, 1984, 1500, 658, 60, 134, 826, 1642};
+//
+//uint32_t sine_vals[] = {1500, 1649, 1798, 1943, 2084, 2219, 2346, 2466, 2576,
+//		2675, 2762, 2836, 2898, 2945, 2978, 3000, 2987, 2919, 2863, 2794, };
 
+uint16_t sine_vals[] = {1500, 1798, 2084, 2346, 2576,
+		 2762, 2898, 2978, 3000, 2987, 2863, 2712, 2513,
+		 2273, 2002, 1711, 1412, 1116, 836, 582, 365, 193,
+		 73, 0, 61, 175, 340, 553, 803, 1080, 1375};
+
+int len = 31;
+volatile int curPos = 0;
 
 uint16_t high_voltage;
 uint16_t low_voltage;
 
 
 void TIM2_IRQHandler(void){
-
 	if(TIM2->SR & TIM_SR_UIF){
 		TIM2->SR &= ~(TIM_SR_UIF);
 //		voltage = 0;
 //		DAC_write(0x3000, high_voltage);
-		if(type == "triangle"){
+//		if(type == "triangle"){
+		if(type == 6){
+			voltage = sine_vals[curPos];
+			curPos++;
+			if(curPos > 31) curPos = 0;
+			TIM2->CCR1 = 332;
+		}
+		else if(type == 7) {
+			voltage = 0;
+			TIM2->CCR1 = 83;
+		}
+
+		else if(type == 8){
 			volt_increment = -100;
 			voltage = voltage + volt_increment;
-			TIM2->CCR1 = 5;
+			TIM2->CCR1 = 83;
 
 		} else {
-			voltage = 0;
+			voltage = 3000;
 		}
 		DAC_write(voltage);
 	}
 
-	if(TIM2->SR & TIM_SR_CC1IF){
+	else if(TIM2->SR & TIM_SR_CC1IF){
+
 		TIM2->SR &= ~(TIM_SR_CC1IF);
-		voltage = voltage + volt_increment;
+
+		if(type == 6) TIM2->CCR1 += 332;
+		if(type == 7) TIM2->CCR1 += 83;
+
+		if(type == 9){
+			voltage = 0;
+		}
+
+
+//		voltage = voltage + volt_increment;
 		uint16_t value = DAC_volt_conv(voltage);
-
-
-//		DAC_write(0x3000, low_voltage);
 		DAC_write(value);
-
-
 	}
-
-
 }
-
 
 /**
   * @brief  The application entry point.
@@ -118,23 +145,14 @@ void TIM2_IRQHandler(void){
   */
 int main(void)
 {
-
   /* MCU Configuration--------------------------------------------------------*/
-
   /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
   HAL_Init();
-
-
   SystemClock_Config();
-
-
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
-
-
   /* Initialize leds */
   BSP_LED_Init(LED_GREEN);
-
   /* Initialize USER push-button, will be used to trigger an interrupt each time it's pressed.*/
   BSP_PB_Init(BUTTON_USER, BUTTON_MODE_EXTI);
 
@@ -155,7 +173,6 @@ int main(void)
 
   while (1)
   {
-
 	  int input_num = key_pressed();
 
 	  // move code so that it changes the arr, ccr1, etc anytime
@@ -168,7 +185,7 @@ int main(void)
 		  new_arr = TIM2->ARR;
 		  new_ccr1 = TIM2->CCR1;
 
-		  if(input_num >= 1 && input_num <= 5){
+		  if(input_num >= 1 && input_num <= 5 && type == 9){
 //			  TIM2->CR1 &= ~(TIM_CR1_CEN);
 			  increment = input_num * 100;
 			  volt_increment = increment * 3;
@@ -181,26 +198,25 @@ int main(void)
 		  }
 		  if(input_num >= 6 && input_num <= 9){
 			  type = input_num;
+			  if(type == 6) new_ccr1 = 332;
+			  else if(type == 7 || type == 8) {
+				  volt_increment = 50;
+				  new_ccr1 = 83;
+			  }
+			  else if(type == 9) new_ccr1 = calc_ccr1(new_arr, duty_cycle);
 		  }
-
-
-		  if(input_num == 6){
-			 type = "sine"; //sine
-		  }
-		  if(input_num == 7){
-			 type = "triangle"; //triangle
-		  }
-		  if(input_num == 8){
-			 type = "sawtooth"; // sawtooth
-			 volt_increment = 100;
-			// new_arr = calc_arr(increment);
-			 new_ccr1 = 5;
-		  }
-		  if(input_num == 9){
-			 type = "square"; //square
-			 //new_arr = calc_arr(increment);
-		     new_ccr1 = calc_ccr1(new_arr, duty_cycle);
-		  }
+//
+//		  if(input_num == 8){
+//			 type = "sawtooth"; // sawtooth
+//			 volt_increment = 100;
+//			// new_arr = calc_arr(increment);
+//			 new_ccr1 = 5;
+//		  }
+//		  if(input_num == 9){
+////			 type = "square"; //square
+//			 //new_arr = calc_arr(increment);
+//		     new_ccr1 = calc_ccr1(new_arr, duty_cycle);
+//		  }
 
 		  if(input_num == 10 && duty_cycle > 0.1){
 //			  duty_cycle--;
@@ -256,7 +272,6 @@ int main(void)
 
 
   }
-  /* USER CODE END 3 */
 }
 
 /**
