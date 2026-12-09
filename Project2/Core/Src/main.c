@@ -29,7 +29,7 @@ static void MX_GPIO_Init(void);
 
 uint32_t calc_arr(int freq){
 	int clock = 4 * pow(10, 6);
-	int psc = 0;
+	int psc = TIM2->PSC;
 	int arr = clock/((psc + 1) * freq);
 	return arr;
 }
@@ -81,6 +81,8 @@ volatile int32_t volt_increment = 300;
 //uint32_t sine_vals[] = {1500, 1649, 1798, 1943, 2084, 2219, 2346, 2466, 2576,
 //		2675, 2762, 2836, 2898, 2945, 2978, 3000, 2987, 2919, 2863, 2794, };
 
+
+//lowkey might be wrong
 uint16_t sine_vals[] = {1500, 1798, 2084, 2346, 2576,
 		 2762, 2898, 2978, 3000, 2987, 2863, 2712, 2513,
 		 2273, 2002, 1711, 1412, 1116, 836, 582, 365, 193,
@@ -102,7 +104,7 @@ void TIM2_IRQHandler(void){
 		if(type == 6){
 			voltage = sine_vals[curPos];
 			curPos++;
-			if(curPos > 31) curPos = 0;
+			if(curPos > len) curPos = 0;
 			TIM2->CCR1 = 332;
 		}
 		else if(type == 7) {
@@ -111,7 +113,7 @@ void TIM2_IRQHandler(void){
 		}
 
 		else if(type == 8){
-			volt_increment = -100;
+			volt_increment = -25;
 			voltage = voltage + volt_increment;
 			TIM2->CCR1 = 83;
 
@@ -124,16 +126,21 @@ void TIM2_IRQHandler(void){
 	else if(TIM2->SR & TIM_SR_CC1IF){
 
 		TIM2->SR &= ~(TIM_SR_CC1IF);
+		if(type == 6 || type == 7 || type == 8){
+			if(type == 6) TIM2->CCR1 += 332;
+			if(type == 7) TIM2->CCR1 += 83;
+			if(type == 8) TIM2->CCR1 += 83;
+			voltage += volt_increment;
 
-		if(type == 6) TIM2->CCR1 += 332;
-		if(type == 7) TIM2->CCR1 += 83;
-
-		if(type == 9){
-			voltage = 0;
 		}
 
+//		if(type == 6) TIM2->CCR1 += 332;
+//		if(type == 7) TIM2->CCR1 += 83;
+//		if(type == 8) TIM2->CCR1 += 83;
 
-//		voltage = voltage + volt_increment;
+		if(type == 9) voltage = 0;
+
+//		voltage += volt_increment;
 		uint16_t value = DAC_volt_conv(voltage);
 		DAC_write(value);
 	}
@@ -186,50 +193,54 @@ int main(void)
 		  new_ccr1 = TIM2->CCR1;
 
 		  if(input_num >= 1 && input_num <= 5 && type == 9){
-//			  TIM2->CR1 &= ~(TIM_CR1_CEN);
 			  increment = input_num * 100;
-			  volt_increment = increment * 3;
-//			  new_arr = calc_arr(increment);
-//			  new_ccr1 = calc_ccr1(new_arr, duty_cycle);
-//			  TIM2->ARR = new_arr;
-//			  TIM2->CCR1 = new_ccr1;
-			  //TIM2->CNT &= ~(0xFFFF);
-//			  TIM2->CR1 |= (TIM_CR1_CEN);
+			  new_arr = calc_arr(increment);
+			  new_ccr1 = calc_ccr1(new_arr, duty_cycle);
+
 		  }
 		  if(input_num >= 6 && input_num <= 9){
 			  type = input_num;
+			  new_arr = 9999;
 			  if(type == 6) new_ccr1 = 332;
 			  else if(type == 7 || type == 8) {
-				  volt_increment = 50;
+				  volt_increment = 25;
 				  new_ccr1 = 83;
 			  }
 			  else if(type == 9) new_ccr1 = calc_ccr1(new_arr, duty_cycle);
 		  }
 //
-//		  if(input_num == 8){
-//			 type = "sawtooth"; // sawtooth
-//			 volt_increment = 100;
-//			// new_arr = calc_arr(increment);
-//			 new_ccr1 = 5;
-//		  }
-//		  if(input_num == 9){
-////			 type = "square"; //square
-//			 //new_arr = calc_arr(increment);
-//		     new_ccr1 = calc_ccr1(new_arr, duty_cycle);
-//		  }
 
-		  if(input_num == 10 && duty_cycle > 0.1){
-//			  duty_cycle--;
-			  duty_cycle = duty_cycle - 0.1;
+
+		  if(input_num >= 10 && input_num <= 12){
+			  if(input_num == 10 && duty_cycle > 0.1){
+			  //			  duty_cycle--;
+				  duty_cycle = duty_cycle - 0.1;
+			  }
+			  if(input_num == 11){
+			  //			  duty_cycle = 5;
+				  duty_cycle = 0.5;
+			  }
+			  if(input_num == 12 && duty_cycle < 0.9){
+			  //duty_cycle++;
+				  duty_cycle = duty_cycle + 0.1;
+			  }
+
+			  new_ccr1 = calc_ccr1(new_arr, duty_cycle);
+
 		  }
-		  if(input_num == 11){
-//			  duty_cycle = 5;
-			  duty_cycle = 0.5;
-		  }
-		  if(input_num == 12 && duty_cycle < 0.9){
-//			  duty_cycle++;
-			  duty_cycle = duty_cycle + 0.1;
-		  }
+
+//		  if(input_num == 10 && duty_cycle > 0.1){
+////			  duty_cycle--;
+//			  duty_cycle = duty_cycle - 0.1;
+//		  }
+//		  if(input_num == 11){
+////			  duty_cycle = 5;
+//			  duty_cycle = 0.5;
+//		  }
+//		  if(input_num == 12 && duty_cycle < 0.9){
+////			  duty_cycle++;
+//			  duty_cycle = duty_cycle + 0.1;
+//		  }
 
 		  TIM2->ARR = new_arr;
 		  TIM2->CCR1 = new_ccr1;
