@@ -28,9 +28,9 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 
 uint32_t calc_arr(int freq){
-	int clock = 4 * pow(10, 6);
-	int psc = TIM2->PSC;
-	int arr = clock/((psc + 1) * freq);
+	uint32_t clock = 32 * pow(10, 6);
+	uint32_t psc = TIM2->PSC;
+	uint32_t arr = (clock/((psc + 1) * freq)) - 1;
 	return arr;
 }
 
@@ -44,8 +44,8 @@ void tim2_init(){
 	  __enable_irq();
 	  NVIC->ISER[0] = (1 << (TIM2_IRQn & 0x1F));
 	  RCC->APB1ENR1 |= (RCC_APB1ENR1_TIM2EN);
-	  TIM2->CCR1 = 4999;
-	  TIM2->ARR = 9999;
+	  TIM2->CCR1 = 39999;
+	  TIM2->ARR = 79999;
 	  TIM2->PSC = 3;
 	  TIM2->DIER |= (TIM_DIER_CC1IE | TIM_DIER_UIE);
 	  TIM2->SR &= ~(TIM_SR_CC1IF | TIM_SR_UIF);
@@ -53,9 +53,9 @@ void tim2_init(){
 }
 
 
-volatile int increment = 100;
+int increment = 100;
 //volatile int duty_cycle = 5;
-volatile float duty_cycle = 0.5;
+float duty_cycle = 0.5;
 
 
 
@@ -65,7 +65,7 @@ volatile float duty_cycle = 0.5;
 int type = 9;
 
 volatile uint16_t voltage = 3000;
-volatile int32_t volt_increment = 300;
+uint32_t volt_increment = 25;
 
 //uint32_t ccr1_f100_vals[] = {7999, 15999, 23999, 31999, 39999, 47999, 55999, 63999, 71999};
 
@@ -83,39 +83,41 @@ volatile int32_t volt_increment = 300;
 
 
 //lowkey might be wrong
-uint16_t sine_vals[] = {1500, 1798, 2084, 2346, 2576,
-		 2762, 2898, 2978, 3000, 2987, 2863, 2712, 2513,
-		 2273, 2002, 1711, 1412, 1116, 836, 582, 365, 193,
-		 73, 0, 61, 175, 340, 553, 803, 1080, 1375};
+uint16_t sine_vals[] =
+		{1500, 1649, 1798, 1943, 2084, 2219, 2346, 2466, 2576,
+		 2674, 2762, 2836, 2898, 2945, 2978, 2996, 3000,
+		 2987, 2960, 2919, 2863, 2794, 2712, 2618, 2513, 2397,
+		 2273, 2141, 2002, 1858, 1711, 1562, 1412, 1263,
+		 1116, 973, 836, 705, 582, 468, 365, 272, 193,
+		 125, 73, 34, 0, 12, 26, 61, 111, 175, 251,
+		 340, 441, 553, 674, 803, 939, 1080, 1226, 1375};
 
-int len = 31;
+int len = 62;
 volatile int curPos = 0;
 
-uint16_t high_voltage;
-uint16_t low_voltage;
+uint32_t sine_ccr = 1269;
 
 
 void TIM2_IRQHandler(void){
 	if(TIM2->SR & TIM_SR_UIF){
 		TIM2->SR &= ~(TIM_SR_UIF);
-//		voltage = 0;
-//		DAC_write(0x3000, high_voltage);
-//		if(type == "triangle"){
 		if(type == 6){
+//			voltage = sine_vals[curPos];
+//			curPos++;
+			curPos = 0;
 			voltage = sine_vals[curPos];
-			curPos++;
-			if(curPos > len) curPos = 0;
-			TIM2->CCR1 = 332;
+//			if(curPos > len) curPos = 0;
+			TIM2->CCR1 = sine_ccr;
 		}
 		else if(type == 7) {
-			voltage = 0;
-			TIM2->CCR1 = 83;
+			volt_increment = -25;
+			voltage = 3000 + volt_increment;
+			TIM2->CCR1 = 667;
 		}
 
 		else if(type == 8){
-			volt_increment = -25;
-			voltage = voltage + volt_increment;
-			TIM2->CCR1 = 83;
+			voltage = 0;
+			TIM2->CCR1 = 667;
 
 		} else {
 			voltage = 3000;
@@ -126,17 +128,20 @@ void TIM2_IRQHandler(void){
 	else if(TIM2->SR & TIM_SR_CC1IF){
 
 		TIM2->SR &= ~(TIM_SR_CC1IF);
-		if(type == 6 || type == 7 || type == 8){
-			if(type == 6) TIM2->CCR1 += 332;
-			if(type == 7) TIM2->CCR1 += 83;
-			if(type == 8) TIM2->CCR1 += 83;
+		if(type == 7 || type == 8){
+			TIM2->CCR1 += 667;
 			voltage += volt_increment;
 
 		}
 
-//		if(type == 6) TIM2->CCR1 += 332;
-//		if(type == 7) TIM2->CCR1 += 83;
-//		if(type == 8) TIM2->CCR1 += 83;
+		if(type == 6){
+//			voltage = sine_vals[curPos];
+//			curPos++;
+			voltage = sine_vals[curPos];
+			curPos++;
+			TIM2->CCR1 += sine_ccr;
+		}
+
 
 		if(type == 9) voltage = 0;
 
@@ -164,9 +169,6 @@ int main(void)
   BSP_PB_Init(BUTTON_USER, BUTTON_MODE_EXTI);
 
   RCC->AHB2ENR |= (RCC_AHB2ENR_GPIOAEN | RCC_AHB2ENR_GPIOCEN);
-
-  high_voltage = DAC_volt_conv(2000);
-  low_voltage = DAC_volt_conv(1000);
 
   uint32_t new_ccr1 = TIM2->CCR1;
   uint32_t new_arr = TIM2->ARR;
@@ -200,11 +202,11 @@ int main(void)
 		  }
 		  if(input_num >= 6 && input_num <= 9){
 			  type = input_num;
-			  new_arr = 9999;
-			  if(type == 6) new_ccr1 = 332;
+			  new_arr = 79999;
+			  if(type == 6) new_ccr1 = sine_ccr;
 			  else if(type == 7 || type == 8) {
 				  volt_increment = 25;
-				  new_ccr1 = 83;
+				  new_ccr1 = 667;
 			  }
 			  else if(type == 9) new_ccr1 = calc_ccr1(new_arr, duty_cycle);
 		  }
@@ -213,15 +215,12 @@ int main(void)
 
 		  if(input_num >= 10 && input_num <= 12){
 			  if(input_num == 10 && duty_cycle > 0.1){
-			  //			  duty_cycle--;
 				  duty_cycle = duty_cycle - 0.1;
 			  }
 			  if(input_num == 11){
-			  //			  duty_cycle = 5;
 				  duty_cycle = 0.5;
 			  }
 			  if(input_num == 12 && duty_cycle < 0.9){
-			  //duty_cycle++;
 				  duty_cycle = duty_cycle + 0.1;
 			  }
 
@@ -229,53 +228,10 @@ int main(void)
 
 		  }
 
-//		  if(input_num == 10 && duty_cycle > 0.1){
-////			  duty_cycle--;
-//			  duty_cycle = duty_cycle - 0.1;
-//		  }
-//		  if(input_num == 11){
-////			  duty_cycle = 5;
-//			  duty_cycle = 0.5;
-//		  }
-//		  if(input_num == 12 && duty_cycle < 0.9){
-////			  duty_cycle++;
-//			  duty_cycle = duty_cycle + 0.1;
-//		  }
-
 		  TIM2->ARR = new_arr;
 		  TIM2->CCR1 = new_ccr1;
 
 		  TIM2->CR1 |= (TIM_CR1_CEN);
-
-
-
-
-
-//			if(increment == 100){
-//				TIM2->ARR = 9999;
-//				TIM2->CCR1 = ccr1_f100_vals[duty_cycle - 1];
-////				volt_increment = 300;
-//			}
-//			if(increment == 200){
-//				TIM2->ARR = 4999;
-//				TIM2->CCR1 = ccr1_f200_vals[duty_cycle - 1];
-////				volt_increment = 600;
-//			}
-//			if(increment == 300){
-//				TIM2->ARR = 3332;
-//				TIM2->CCR1 = ccr1_f300_vals[duty_cycle - 1];
-////				volt_increment = 900;
-//			}
-//			if(increment == 400){
-//				TIM2->ARR = 2499;
-//				TIM2->CCR1 = ccr1_f400_vals[duty_cycle - 1];
-////				volt_increment = 1200;
-//			}
-//			if(increment == 500){
-//				TIM2->ARR = 1999;
-//				TIM2->CCR1 = ccr1_f500_vals[duty_cycle - 1];
-////				volt_increment = 1500;
-//			}
 
 
 	  }
@@ -304,16 +260,20 @@ void SystemClock_Config(void)
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
   */
-  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI;
-  RCC_OscInitStruct.HSIState = RCC_HSI_ON;
-  RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
-  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
-  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSI;
-  RCC_OscInitStruct.PLL.PLLM = 1;
-  RCC_OscInitStruct.PLL.PLLN = 10;
-  RCC_OscInitStruct.PLL.PLLP = RCC_PLLP_DIV7;
-  RCC_OscInitStruct.PLL.PLLQ = RCC_PLLQ_DIV2;
-  RCC_OscInitStruct.PLL.PLLR = RCC_PLLR_DIV2;
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_MSI;
+//  RCC_OscInitStruct.HSIState = RCC_HSI_ON;
+  RCC_OscInitStruct.MSIState = RCC_MSI_ON;
+
+//  RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
+  RCC_OscInitStruct.MSICalibrationValue = RCC_MSICALIBRATION_DEFAULT;
+  RCC_OscInitStruct.MSIClockRange = RCC_MSIRANGE_10;
+//  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
+//  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSI;
+//  RCC_OscInitStruct.PLL.PLLM = 1;
+//  RCC_OscInitStruct.PLL.PLLN = 10;
+//  RCC_OscInitStruct.PLL.PLLP = RCC_PLLP_DIV7;
+//  RCC_OscInitStruct.PLL.PLLQ = RCC_PLLQ_DIV2;
+//  RCC_OscInitStruct.PLL.PLLR = RCC_PLLR_DIV2;
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
   {
     Error_Handler();
@@ -327,6 +287,7 @@ void SystemClock_Config(void)
   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
+
 
   if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_4) != HAL_OK)
   {
