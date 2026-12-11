@@ -34,19 +34,24 @@ uint32_t calc_arr(int freq){
 	return arr;
 }
 
-uint32_t calc_ccr1(uint32_t arr, float duty_cycle){
-	return (duty_cycle * (arr + 1)) - 1;
+uint32_t calc_ccr1(uint32_t arr, float duty_cycle, int type){
+	if(type == 9) return (duty_cycle * (arr + 1)) - 1;
+	return (0.9 * (arr + 1)) - 1;
 }
 
 
+uint32_t default_arr = 319999;
+uint32_t default_ccr1 = 159999;
 
 void tim2_init(){
 	  __enable_irq();
 	  NVIC->ISER[0] = (1 << (TIM2_IRQn & 0x1F));
 	  RCC->APB1ENR1 |= (RCC_APB1ENR1_TIM2EN);
-	  TIM2->CCR1 = 39999;
-	  TIM2->ARR = 79999;
-	  TIM2->PSC = 3;
+//	  TIM2->CCR1 = 39999;
+	  TIM2->CCR1 = default_ccr1;
+//	  TIM2->ARR = 79999;
+	  TIM2->ARR = default_arr;
+	  TIM2->PSC = 0;
 	  TIM2->DIER |= (TIM_DIER_CC1IE | TIM_DIER_UIE);
 	  TIM2->SR &= ~(TIM_SR_CC1IF | TIM_SR_UIF);
 	  TIM2->CR1 |= TIM_CR1_CEN;
@@ -54,35 +59,14 @@ void tim2_init(){
 
 
 int increment = 100;
-//volatile int duty_cycle = 5;
 float duty_cycle = 0.5;
-
-
-
-//volatile char* type = "sine";
 
 // types: 6 - sine, 7 - triangle, 8 - sawtooth, 9 - square
 int type = 9;
 
-volatile uint16_t voltage = 3000;
-uint32_t volt_increment = 25;
+volatile uint16_t voltage = 0;
+volatile int volt_increment = 25;
 
-//uint32_t ccr1_f100_vals[] = {7999, 15999, 23999, 31999, 39999, 47999, 55999, 63999, 71999};
-
-//uint32_t ccr1_f100_vals[] = {999, 1999, 2999, 3999, 4999, 5999, 6999, 7999, 8999};
-//uint32_t ccr1_f200_vals[] = {499, 999, 1499, 1999, 2499, 2999, 3499, 3999, 4499};
-//uint32_t ccr1_f300_vals[] = {332, 665, 999, 1332, 1665, 1999, 2332, 2665, 2999};
-//uint32_t ccr1_f400_vals[] = {249, 499, 749, 999, 1249, 1498, 1748, 1998, 2248};
-//uint32_t ccr1_f500_vals[] = {199, 399, 599, 799, 999, 1198, 1398, 1598, 1798};
-
-
-//uint32_t sine_vals[] = {1000, 1766, 1984, 1500, 658, 60, 134, 826, 1642};
-//
-//uint32_t sine_vals[] = {1500, 1649, 1798, 1943, 2084, 2219, 2346, 2466, 2576,
-//		2675, 2762, 2836, 2898, 2945, 2978, 3000, 2987, 2919, 2863, 2794, };
-
-
-//lowkey might be wrong
 uint16_t sine_vals[] =
 		{1500, 1649, 1798, 1943, 2084, 2219, 2346, 2466, 2576,
 		 2674, 2762, 2836, 2898, 2945, 2978, 2996, 3000,
@@ -94,49 +78,60 @@ uint16_t sine_vals[] =
 
 int len = 62;
 volatile int curPos = 0;
+volatile int triangleFlag = 0;
 
-uint32_t sine_ccr = 1269;
+//uint32_t sine_ccr = 1269;
+uint32_t sine_ccr = 5161;
+
+
+//uint32_t tri_ccr = 667;
+uint32_t tri_ccr = 2667;
 
 
 void TIM2_IRQHandler(void){
 	if(TIM2->SR & TIM_SR_UIF){
 		TIM2->SR &= ~(TIM_SR_UIF);
+		//sine
 		if(type == 6){
-//			voltage = sine_vals[curPos];
-//			curPos++;
 			curPos = 0;
 			voltage = sine_vals[curPos];
-//			if(curPos > len) curPos = 0;
 			TIM2->CCR1 = sine_ccr;
 		}
+		//triangle
 		else if(type == 7) {
-			volt_increment = -25;
-			voltage = 3000 + volt_increment;
-			TIM2->CCR1 = 667;
-		}
+			triangleFlag = !triangleFlag;
+			if(!triangleFlag){
+				volt_increment = -25;
+			}
+			else {
+				volt_increment = 25;
+			}
 
+			voltage += volt_increment;
+			TIM2->CCR1 = tri_ccr;
+		}
+		//sawtooth
 		else if(type == 8){
 			voltage = 0;
-			TIM2->CCR1 = 667;
+			TIM2->CCR1 = tri_ccr;
 
 		} else {
 			voltage = 3000;
 		}
-		DAC_write(voltage);
+
+		uint16_t value = DAC_volt_conv(voltage);
+		DAC_write(value);
 	}
 
 	else if(TIM2->SR & TIM_SR_CC1IF){
 
 		TIM2->SR &= ~(TIM_SR_CC1IF);
 		if(type == 7 || type == 8){
-			TIM2->CCR1 += 667;
+			TIM2->CCR1 += tri_ccr;
 			voltage += volt_increment;
-
 		}
 
 		if(type == 6){
-//			voltage = sine_vals[curPos];
-//			curPos++;
 			voltage = sine_vals[curPos];
 			curPos++;
 			TIM2->CCR1 += sine_ccr;
@@ -193,24 +188,33 @@ int main(void)
 
 		  new_arr = TIM2->ARR;
 		  new_ccr1 = TIM2->CCR1;
+		  voltage = 0;
 
-		  if(input_num >= 1 && input_num <= 5 && type == 9){
+
+		  if(input_num >= 1 && input_num <= 5){
+
+			  if(type == 6 || type == 9) TIM2->CNT = 0;
 			  increment = input_num * 100;
 			  new_arr = calc_arr(increment);
-			  new_ccr1 = calc_ccr1(new_arr, duty_cycle);
+			  new_ccr1 = calc_ccr1(new_arr, duty_cycle, type);
+
+			  if(type == 6) sine_ccr = new_arr/len;
+			  if(type == 7 || type == 8) tri_ccr = new_arr/120;
 
 		  }
 		  if(input_num >= 6 && input_num <= 9){
 			  type = input_num;
-			  new_arr = 79999;
+			  new_arr = default_arr;
+			  increment = 100;
 			  if(type == 6) new_ccr1 = sine_ccr;
 			  else if(type == 7 || type == 8) {
+
+				  triangleFlag = 0;
 				  volt_increment = 25;
-				  new_ccr1 = 667;
+				  new_ccr1 = tri_ccr;
 			  }
-			  else if(type == 9) new_ccr1 = calc_ccr1(new_arr, duty_cycle);
+			  else if(type == 9) new_ccr1 = calc_ccr1(new_arr, duty_cycle, type);
 		  }
-//
 
 
 		  if(input_num >= 10 && input_num <= 12){
@@ -224,7 +228,7 @@ int main(void)
 				  duty_cycle = duty_cycle + 0.1;
 			  }
 
-			  new_ccr1 = calc_ccr1(new_arr, duty_cycle);
+			  new_ccr1 = calc_ccr1(new_arr, duty_cycle, type);
 
 		  }
 
@@ -261,19 +265,10 @@ void SystemClock_Config(void)
   * in the RCC_OscInitTypeDef structure.
   */
   RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_MSI;
-//  RCC_OscInitStruct.HSIState = RCC_HSI_ON;
   RCC_OscInitStruct.MSIState = RCC_MSI_ON;
-
-//  RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
-  RCC_OscInitStruct.MSICalibrationValue = RCC_MSICALIBRATION_DEFAULT;
+  RCC_OscInitStruct.MSICalibrationValue = 0;
   RCC_OscInitStruct.MSIClockRange = RCC_MSIRANGE_10;
-//  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
-//  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSI;
-//  RCC_OscInitStruct.PLL.PLLM = 1;
-//  RCC_OscInitStruct.PLL.PLLN = 10;
-//  RCC_OscInitStruct.PLL.PLLP = RCC_PLLP_DIV7;
-//  RCC_OscInitStruct.PLL.PLLQ = RCC_PLLQ_DIV2;
-//  RCC_OscInitStruct.PLL.PLLR = RCC_PLLR_DIV2;
+  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
   {
     Error_Handler();
@@ -288,8 +283,7 @@ void SystemClock_Config(void)
   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
 
-
-  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_4) != HAL_OK)
+  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_1) != HAL_OK)
   {
     Error_Handler();
   }
