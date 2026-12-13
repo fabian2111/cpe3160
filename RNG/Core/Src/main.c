@@ -18,7 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
-
+#include "LCD.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 
@@ -124,15 +124,16 @@ int main(void)
 //the case a seed error occurred between RNG_SR polling and RND_DR output reading (rare
 //event).
 
-
-  void first_part_message(){
-	  uint8_t message [] = {0x52,0x61,0x6e,0x64,0x6f,0x6d,0x10,0x4e,0x75,0x6d,0x3a}; //"Random Num:"
-	  LCD_write_command(0xC0);
-	  LCD_write_string(message,10);
-	  LCD_write_command(0x02);
-
-
-  }
+//
+//  void first_part_message(){
+//	  clear_display();
+//	  uint8_t message [] = {0x52,0x61,0x6e,0x64,0x6f,0x6d,0x10,0x4e,0x75,0x6d,0x3a}; //"Random Num:"
+//	 // LCD_write_command(0xC0);
+//	  LCD_write_string(message,10);
+//	  LCD_write_command(0x02);
+//
+//
+//  }
 
 
  // RNG Setup
@@ -144,7 +145,7 @@ int main(void)
 
   uint8_t nums[] = { 0x30,0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39};
 
-  void print_numbers(uint8_t number){
+  void print_numbers(uint32_t number){
 
 	  uint8_t digits[10];
 	  uint8_t count = 0;
@@ -159,25 +160,46 @@ int main(void)
 		  count++;
 
 	  }
-	   while (count > 0){
-			count--;
-			LCD_write_data(digits[count]);
-		}
+	  for (int i =0 ; i < 16 ; i ++){
+		  LCD_write_data(digits[i]);
+
+
+	  }
+	  LCD_write_command(0xC0);
+
+	  for (int i =16 ; i < 32 ; i ++){
+	 		  LCD_write_data(digits[i]);
+
+
+	 	  }
+	  LCD_write_command(0xC0);
+
+//	  LCD_write_command(0xC0);
+
+//	   while (count > 0){
+//			count--;
+//			LCD_write_data(digits[count]);
+//		}
+//	  LCD_write_command(0x02);
   }
 
 
-
+  uint32_t random_number = 0;
 
   while (1)
   {
 	  first_part_message();
-	  if((RNG ->SR & (1 << 6)) && (RNG ->SR & (1 << 5))){
+	  clear_display();
+	  HAL_Delay(5000);
 
-	 	  if(RNG ->SR & (1<<0)){
-	 		  uint32_t random_number = RNG->DR;
+	  if(!(RNG ->SR & (1 << 6)) && !(RNG ->SR & (1 << 5))){
+
+	 	  if(RNG ->SR & (1 << 0)){
+	 		  random_number = RNG->DR;
 	 	  }
 
 	   }
+
 	  print_numbers(random_number);
 	  HAL_Delay(2000);
 	  clear_display();

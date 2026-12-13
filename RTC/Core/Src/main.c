@@ -62,6 +62,61 @@ static void MX_GPIO_Init(void);
   * @brief  The application entry point.
   * @retval int
   */
+
+void set_alarm(void){
+	 // Setting the alarm
+
+	  RTC -> CR &= ~(0x1 << 8); // clear the ALRAE
+
+
+	  //dont care about the day
+	  RTC -> ALRMAR &= ~(0x1 <<31);
+	  RTC->ALRMAR = (0x1 << 31)   // MSK4 = 1, ignore date/day
+	              | (0x0 << 23)   // MSK3 = 0, hours must match
+	              | (0x1 << 20)   // HT = 1
+	              | (0x2 << 16)   // HU = 2
+	              | (0x0 << 15)   // MSK2 = 0, minutes must match
+	              | (0x3 << 12)   // MNT = 3
+	              | (0x0 << 8)    // MNU = 0
+	              | (0x0 << 7)    // MSK1 = 0, seconds must match
+	              | (0x0 << 4)    // ST = 0
+	              | (0x0 << 0);   // SU = 0
+
+
+	  RTC -> CR |= (0x1 << 8); // clear the ALRAE
+
+}
+
+void set_clock(void){
+
+	 while (1){ // have to poll until the INITF holds a 1
+		  if (RTC -> ISR && (0x1 << 7)){
+			  break;
+
+		  }
+	  }
+
+	  //Async and Sync Prescalar
+
+	  RTC -> PRER = number;
+	  RTC -> PRER = number;
+
+	  //Loading time and  date
+
+	  RTC -> TR &= ~(0x1 << 22);
+	  RTC -> TR |= (0x1 << 22); // sets it in PM mode
+
+
+	  RTC ->TR &= ~(0x1 << 20); // sets 1 in the tenths place of the hour
+	  RTC ->TR |= (0x2 << 20);
+
+	  RTC -> TR &= ~(0x3 <<16); // clear the 16-19 fields to  to make it 12:00 pm o clock
+
+
+
+
+}
+
 int main(void)
 {
   HAL_Init();
@@ -69,6 +124,12 @@ int main(void)
   MX_GPIO_Init();
   BSP_LED_Init(LED_GREEN);
   BSP_PB_Init(BUTTON_USER, BUTTON_MODE_EXTI);
+
+  //setting up the LED
+
+  GPIOA -> MODER &= ~(0x3 << 10);
+  GPIOA -> MODER |= (0x1 << 10);
+  GPIOA -> BSSR = (0x1 << 21); // start with it off
 
  // Clearing the Write protection
 
@@ -79,63 +140,28 @@ int main(void)
 
   RTC -> ISR &= ~(0x1 << 8); // Clear INIT
   RTC -> ISR |= (0x1 <<8); // Enter initialization mode
-  while (1){ // have to poll until the INITF holds a 1
-	  if (RTC -> ISR && (0x1 << 7)){
-		  break;
 
-	  }
-  }
-
-
-  //Async and Sync Prescalar
-
-  RTC -> PRER = number;
-  RTC -> PRER = number;
-
-  //Loading time and  date
-
-  RTC -> TR &= ~(0x1 << 22);
-  RTC -> TR |= (0x1 << 22); // sets it in PM mode
-
-
-  RTC ->TR &= ~(0x1 << 20); // sets 1 in the tenths place of the hour
-  RTC ->TR |= (0x2 << 20);
-
-  RTC -> TR &= ~(0x3 <<16); // clear the 16-19 fields to  to make it 12:00 pm o clock
+  set_clock();
+  set_alarm();
 
 
   RTC -> ISR &= ~(0x1 << 8); // Clear INIT to leave initialization
 
 
-  // Setting the alarm
-
-  RTC -> CR &= ~(0x1 << 8); // clear the ALRAE
-
-
-  //dont care about the day
-  RTC -> ALRMAR &= ~(0x1 <<31);
-  RTC->ALRMAR = (0x1 << 31)   // MSK4 = 1, ignore date/day
-              | (0x0 << 23)   // MSK3 = 0, hours must match
-              | (0x1 << 20)   // HT = 1
-              | (0x2 << 16)   // HU = 2
-              | (0x0 << 15)   // MSK2 = 0, minutes must match
-              | (0x3 << 12)   // MNT = 3
-              | (0x0 << 8)    // MNU = 0
-              | (0x0 << 7)    // MSK1 = 0, seconds must match
-              | (0x0 << 4)    // ST = 0
-              | (0x0 << 0);   // SU = 0
-  // = 0x80123000
-
-
-
-
-
   while (1)
   {
 
-    /* USER CODE END WHILE */
+    if(RTC -> ISR && (0x1 << 8)){
 
-    /* USER CODE BEGIN 3 */
+    	  // alarm fired
+    	    RTC->WPR = 0xCA;
+    	    RTC->WPR = 0x53;
+    	    RTC->ISR &= ~(0x1 << 8);   // clear it
+    	    RTC->WPR = 0xFF;
+
+    	    GPIOA -> BSRR = (0x1 << 5);
+
+    }
   }
   /* USER CODE END 3 */
 }
