@@ -1,4 +1,5 @@
 #include "main.h"
+#include <math.h>
 
 void DAC_write(uint16_t data){
 	  //combine the command value and the digital value

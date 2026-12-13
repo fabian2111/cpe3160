@@ -64,41 +64,72 @@ static void MX_GPIO_Init(void);
   */
 int main(void)
 {
-
-  /* USER CODE BEGIN 1 */
-
-  /* USER CODE END 1 */
-
-  /* MCU Configuration--------------------------------------------------------*/
-
-  /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
   HAL_Init();
-
-  /* USER CODE BEGIN Init */
-
-  /* USER CODE END Init */
-
-  /* Configure the system clock */
   SystemClock_Config();
-
-  /* USER CODE BEGIN SysInit */
-
-  /* USER CODE END SysInit */
-
-  /* Initialize all configured peripherals */
   MX_GPIO_Init();
-  /* USER CODE BEGIN 2 */
-
-  /* USER CODE END 2 */
-
-  /* Initialize leds */
   BSP_LED_Init(LED_GREEN);
-
-  /* Initialize USER push-button, will be used to trigger an interrupt each time it's pressed.*/
   BSP_PB_Init(BUTTON_USER, BUTTON_MODE_EXTI);
 
-  /* Infinite loop */
-  /* USER CODE BEGIN WHILE */
+ // Clearing the Write protection
+
+  RTC -> WPR = 0xCA;
+  RTC -> WPR = 0x53;
+
+//Calendar initialization and configuration
+
+  RTC -> ISR &= ~(0x1 << 8); // Clear INIT
+  RTC -> ISR |= (0x1 <<8); // Enter initialization mode
+  while (1){ // have to poll until the INITF holds a 1
+	  if (RTC -> ISR && (0x1 << 7)){
+		  break;
+
+	  }
+  }
+
+
+  //Async and Sync Prescalar
+
+  RTC -> PRER = number;
+  RTC -> PRER = number;
+
+  //Loading time and  date
+
+  RTC -> TR &= ~(0x1 << 22);
+  RTC -> TR |= (0x1 << 22); // sets it in PM mode
+
+
+  RTC ->TR &= ~(0x1 << 20); // sets 1 in the tenths place of the hour
+  RTC ->TR |= (0x2 << 20);
+
+  RTC -> TR &= ~(0x3 <<16); // clear the 16-19 fields to  to make it 12:00 pm o clock
+
+
+  RTC -> ISR &= ~(0x1 << 8); // Clear INIT to leave initialization
+
+
+  // Setting the alarm
+
+  RTC -> CR &= ~(0x1 << 8); // clear the ALRAE
+
+
+  //dont care about the day
+  RTC -> ALRMAR &= ~(0x1 <<31);
+  RTC->ALRMAR = (0x1 << 31)   // MSK4 = 1, ignore date/day
+              | (0x0 << 23)   // MSK3 = 0, hours must match
+              | (0x1 << 20)   // HT = 1
+              | (0x2 << 16)   // HU = 2
+              | (0x0 << 15)   // MSK2 = 0, minutes must match
+              | (0x3 << 12)   // MNT = 3
+              | (0x0 << 8)    // MNU = 0
+              | (0x0 << 7)    // MSK1 = 0, seconds must match
+              | (0x0 << 4)    // ST = 0
+              | (0x0 << 0);   // SU = 0
+  // = 0x80123000
+
+
+
+
+
   while (1)
   {
 

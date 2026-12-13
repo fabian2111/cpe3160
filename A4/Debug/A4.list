@@ -310,8 +310,8 @@ void SystemClock_Config(void)
   RCC_OscInitStruct.PLL.PLLQ = RCC_PLLQ_DIV2;
  8000332:	2302      	movs	r3, #2
  8000334:	653b      	str	r3, [r7, #80]	@ 0x50
-  RCC_OscInitStruct.PLL.PLLR = RCC_PLLR_DIV4;
- 8000336:	2304      	movs	r3, #4
+  RCC_OscInitStruct.PLL.PLLR = RCC_PLLR_DIV2;
+ 8000336:	2302      	movs	r3, #2
  8000338:	657b      	str	r3, [r7, #84]	@ 0x54
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
  800033a:	f107 0314 	add.w	r3, r7, #20
