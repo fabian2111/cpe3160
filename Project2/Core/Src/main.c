@@ -64,6 +64,7 @@ float duty_cycle = 0.5;
 // types: 6 - sine, 7 - triangle, 8 - sawtooth, 9 - square
 int type = 9;
 
+//lower the volt_increment and the size of the array
 volatile uint16_t voltage = 0;
 volatile int volt_increment = 25;
 
