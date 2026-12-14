@@ -66,7 +66,7 @@ int type = 9;
 
 //lower the volt_increment and the size of the array
 volatile uint16_t voltage = 0;
-volatile int volt_increment = 25;
+int volt_increment = 100;
 
 uint16_t sine_vals[] =
 		{1500, 1649, 1798, 1943, 2084, 2219, 2346, 2466, 2576,
@@ -84,9 +84,12 @@ volatile int triangleFlag = 0;
 //uint32_t sine_ccr = 1269;
 uint32_t sine_ccr = 5161;
 
+//uint32_t sine_ccr_incr = sine_ccr;
 
 //uint32_t tri_ccr = 667;
-uint32_t tri_ccr = 2667;
+uint32_t tri_ccr = 10666;
+
+//uint32_t tri_ccr_incr = tri_ccr;
 
 
 void TIM2_IRQHandler(void){
@@ -211,8 +214,11 @@ int main(void)
 			  else if(type == 7 || type == 8) {
 
 				  triangleFlag = 0;
-				  volt_increment = 25;
-				  new_ccr1 = tri_ccr;
+				  volt_increment = 100;
+//				  new_ccr1 = tri_ccr;
+				  uint32_t steps = 3000/volt_increment;
+				  new_ccr1 = new_arr/steps;
+				  tri_ccr = new_ccr1;
 			  }
 			  else if(type == 9) new_ccr1 = calc_ccr1(new_arr, duty_cycle, type);
 		  }
