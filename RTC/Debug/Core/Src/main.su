@@ -1,0 +1,7 @@
+../Core/Src/main.c:65:6:rtc_clock_init	4	static
+../Core/Src/main.c:78:6:set_alarm	4	static
+../Core/Src/main.c:98:6:set_clock	4	static
+../Core/Src/main.c:146:5:main	8	static
+../Core/Src/main.c:201:6:SystemClock_Config	96	static
+../Core/Src/main.c:251:13:MX_GPIO_Init	48	static
+../Core/Src/main.c:285:6:Error_Handler	4	static,ignoring_inline_asm

@@ -62,35 +62,43 @@ static void MX_GPIO_Init(void);
   * @brief  The application entry point.
   * @retval int
   */
+void rtc_clock_init(void)
+{
+    RCC->APB1ENR1 |= RCC_APB1ENR1_PWREN;          // clock the power controller
+    PWR->CR1      |= PWR_CR1_DBP;                 // allow writes to the backup domain
+
+    RCC->BDCR |= RCC_BDCR_LSEON;                  // turn on the 32.768 kHz crystal
+    while (!(RCC->BDCR & RCC_BDCR_LSERDY));       // wait until it's stable
+
+    RCC->BDCR &= ~RCC_BDCR_RTCSEL;                // clear the source select bits
+    RCC->BDCR |= RCC_BDCR_RTCSEL_0;               // RTCSEL = 01 -> LSE
+    RCC->BDCR |= RCC_BDCR_RTCEN;                  // enable the RTC
+}
 
 void set_alarm(void){
-	 // Setting the alarm
 
-	  RTC -> CR &= ~(0x1 << 8); // clear the ALRAE
+	  RTC -> CR &= ~(0x1 << 8);              // 1. clear ALRAE
+	  while (!(RTC -> ISR & (0x1 << 0)));    //    wait for ALRAWF
 
-
-	  //dont care about the day
-	  RTC -> ALRMAR &= ~(0x1 <<31);
 	  RTC->ALRMAR = (0x1 << 31)   // MSK4 = 1, ignore date/day
-	              | (0x0 << 23)   // MSK3 = 0, hours must match
+	              | (0x0 << 23)   // MSK3 = 0
 	              | (0x1 << 20)   // HT = 1
 	              | (0x2 << 16)   // HU = 2
-	              | (0x0 << 15)   // MSK2 = 0, minutes must match
+	              | (0x0 << 15)   // MSK2 = 0
 	              | (0x3 << 12)   // MNT = 3
 	              | (0x0 << 8)    // MNU = 0
-	              | (0x0 << 7)    // MSK1 = 0, seconds must match
+	              | (0x0 << 7)    // MSK1 = 0
 	              | (0x0 << 4)    // ST = 0
 	              | (0x0 << 0);   // SU = 0
 
-
-	  RTC -> CR |= (0x1 << 8); // clear the ALRAE
-
+	  RTC -> ISR &= ~(0x1 << 8);             // clear stale ALRAF
+	  RTC -> CR  |=  (0x1 << 8);             // 3. set ALRAE
 }
 
 void set_clock(void){
 
 	 while (1){ // have to poll until the INITF holds a 1
-		  if (RTC -> ISR && (0x1 << 7)){
+		  if (RTC -> ISR & (0x1 << 6)){
 			  break;
 
 		  }
@@ -98,20 +106,38 @@ void set_clock(void){
 
 	  //Async and Sync Prescalar
 
-	  RTC -> PRER = number;
-	  RTC -> PRER = number;
+//	  RTC -> PRER = 127;
+//	  RTC -> PRER = 255;
+	 RTC -> PRER = (127 << 16);              // PREDIV_A = 127 (bits 22:16)
+	 RTC -> PRER |= (255 << 0);              // PREDIV_S = 255 (bits 14:0)
 
 	  //Loading time and  date
 
-	  RTC -> TR &= ~(0x1 << 22);
-	  RTC -> TR |= (0x1 << 22); // sets it in PM mode
+//	  RTC -> TR &= ~(0x1 << 22);
+//	  RTC -> TR |= (0x1 << 22); // sets it in PM mode
+//
+//
+//	  RTC ->TR &= ~(0x1 << 20); // sets 1 in the tenths place of the hour
+//	  RTC ->TR |= (0x2 << 20);
+//
+//	  RTC -> TR &= ~(0x3 <<16); // clear the 16-19 fields to  to make it 12:00 pm o clock
 
+	 RTC -> CR &= ~(0x1 << 6);        // FMT = 0, 24-hour format
 
-	  RTC ->TR &= ~(0x1 << 20); // sets 1 in the tenths place of the hour
-	  RTC ->TR |= (0x2 << 20);
+	 RTC -> TR = (0x1 << 20)          // HT = 1
+	           | (0x2 << 16)          // HU = 2  -> 12 hours
+	           | (0x2 << 12)          // MNT = 2
+	           | (0x9 << 8)           // MNU = 9 -> 29 minutes
+	           | (0x5 << 4)           // ST = 5
+	           | (0x0 << 0);          // SU = 0  -> 50 seconds
 
-	  RTC -> TR &= ~(0x3 <<16); // clear the 16-19 fields to  to make it 12:00 pm o clock
-
+	 RTC -> DR = (0x2 << 20)          // YT = 2
+	           | (0x6 << 16)          // YU = 6  -> year 26
+	           | (0x7 << 13)          // WDU = 7 -> Sunday
+	           | (0x1 << 12)          // MT = 1
+	           | (0x2 << 8)           // MU = 2  -> December
+	           | (0x1 << 4)           // DT = 1
+	           | (0x3 << 0);          // DU = 3  -> the 13th
 
 
 
@@ -122,14 +148,16 @@ int main(void)
   HAL_Init();
   SystemClock_Config();
   MX_GPIO_Init();
+
   BSP_LED_Init(LED_GREEN);
   BSP_PB_Init(BUTTON_USER, BUTTON_MODE_EXTI);
 
+  rtc_clock_init();
   //setting up the LED
 
   GPIOA -> MODER &= ~(0x3 << 10);
   GPIOA -> MODER |= (0x1 << 10);
-  GPIOA -> BSSR = (0x1 << 21); // start with it off
+  GPIOA -> BSRR = (0x1 << 21); // start with it off
 
  // Clearing the Write protection
 
@@ -138,20 +166,20 @@ int main(void)
 
 //Calendar initialization and configuration
 
-  RTC -> ISR &= ~(0x1 << 8); // Clear INIT
-  RTC -> ISR |= (0x1 <<8); // Enter initialization mode
 
-  set_clock();
-  set_alarm();
+  RTC -> ISR |= (0x1 << 7);   // Enter initialization mode
 
+  set_clock();                // polls INITF, then sets PRER, TR, DR
 
-  RTC -> ISR &= ~(0x1 << 8); // Clear INIT to leave initialization
+  RTC -> ISR &= ~(0x1 << 7);  // leave init mode
 
+  set_alarm();                // runs with the calendar counting
 
+  RTC -> WPR = 0xFF;          // re-lock
   while (1)
   {
 
-    if(RTC -> ISR && (0x1 << 8)){
+    if(RTC -> ISR & (0x1 << 8)){
 
     	  // alarm fired
     	    RTC->WPR = 0xCA;

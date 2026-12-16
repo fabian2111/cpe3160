@@ -3,8 +3,9 @@
 ../Core/Src/LCD.h:55:8:LCD_write_string	24	static
 ../Core/Src/LCD.h:64:9:LCD_Init	16	static
 ../Core/Src/LCD.h:94:9:clear_display	8	static
-../Core/Src/main.c:128:8:first_part_message	32	static
+../Core/Src/main.c:92:8:first_part_message	32	static
 ../Core/Src/main.c:65:5:main	32	static
-../Core/Src/main.c:204:6:SystemClock_Config	96	static
-../Core/Src/main.c:254:13:MX_GPIO_Init	48	static
-../Core/Src/main.c:288:6:Error_Handler	4	static,ignoring_inline_asm
+../Core/Src/main.c:111:8:print_numbers	40	static
+../Core/Src/main.c:173:6:SystemClock_Config	232	static
+../Core/Src/main.c:228:13:MX_GPIO_Init	48	static
+../Core/Src/main.c:262:6:Error_Handler	4	static,ignoring_inline_asm

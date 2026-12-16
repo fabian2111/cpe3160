@@ -64,135 +64,92 @@ static void MX_GPIO_Init(void);
   */
 int main(void)
 {
-
-  /* USER CODE BEGIN 1 */
-
-  /* USER CODE END 1 */
-
-  /* MCU Configuration--------------------------------------------------------*/
-
-  /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
   HAL_Init();
-
-  /* USER CODE BEGIN Init */
-
-  /* USER CODE END Init */
-
-  /* Configure the system clock */
   SystemClock_Config();
-
-  /* USER CODE BEGIN SysInit */
-
-  /* USER CODE END SysInit */
-
-  /* Initialize all configured peripherals */
   MX_GPIO_Init();
-  /* USER CODE BEGIN 2 */
 
-  /* USER CODE END 2 */
-
-  /* Initialize leds */
   BSP_LED_Init(LED_GREEN);
 
   /* Initialize USER push-button, will be used to trigger an interrupt each time it's pressed.*/
   BSP_PB_Init(BUTTON_USER, BUTTON_MODE_EXTI);
 
-  HAL_Delay(50);
-  LCD_Init();
+
 
   RCC->AHB2ENR |= (RCC_AHB2ENR_GPIOAEN | RCC_AHB2ENR_GPIOBEN | RCC_AHB2ENR_GPIOCEN);
+  RCC->AHB2ENR |= RCC_AHB2ENR_RNGEN;
+
+  RNG->CR |= RNG_CR_RNGEN;
   //Set all pins to output
   GPIOC->MODER &= ~(0x3FFFFF);
-  //GPIOC->MODER |= (0x155555);
   GPIOC->MODER |= (0x155555);
   //Reset PC0-PC10 to 0
   GPIOC->BRR = (0x7FF);
-  /* Infinite loop */
-  /* USER CODE BEGIN WHILE */
-//To run the RNG in polling mode following steps are recommended:
-//1. Enable the random number generation by setting the
-//RNGEN bit to “1” in the RNG_CR
-//register.
-//2. Read the RNG_SR register and check that:
-//– No error occurred (the SEIS and CEIS bits must be set to 0)
-//– A random number is ready (the DRDY bit must be set to 1)
-//3. If above conditions are true read the content of the RNG_DR register.
-//
-//Note: When data is not ready (DRDY = 0) RNG_DR returns zero.
-//
-//It is recommended to always verify that RNG_DR is different from zero. Because when it is
-//the case a seed error occurred between RNG_SR polling and RND_DR output reading (rare
-//event).
+  HAL_Delay(50);
+  LCD_Init();
 
-//
-//  void first_part_message(){
-//	  clear_display();
-//	  uint8_t message [] = {0x52,0x61,0x6e,0x64,0x6f,0x6d,0x10,0x4e,0x75,0x6d,0x3a}; //"Random Num:"
-//	 // LCD_write_command(0xC0);
-//	  LCD_write_string(message,10);
-//	  LCD_write_command(0x02);
-//
-//
-//  }
+
+
+  void first_part_message(){
+	  clear_display();
+	  uint8_t message [] = {0x52,0x61,0x6e,0x64,0x6f,0x6d,0x10,0x4e,0x75,0x6d,0x3a}; //"Random Num:"
+	 // LCD_write_command(0xC0);
+	  LCD_write_string(message,10);
+	  LCD_write_command(0x02);
+
+
+  }
 
 
  // RNG Setup
 
-  RNG->CR &= ~(0x1 << 2);
+  //RNG->CR &= ~(0x1 << 2);
   RNG->CR |=  (0x1 << 2);
-  //if (!(GPIOA->IDR & (1 << 4)))
 
 
   uint8_t nums[] = { 0x30,0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39};
 
   void print_numbers(uint32_t number){
 
-	  uint8_t digits[10];
-	  uint8_t count = 0;
+ 	  uint8_t digits[10];
+ 	  uint8_t count = 0;
 
-	  while(number > 0){
-		  if (number == 0){
-			  LCD_write_data(0x30);
-			  return;
-		  }
-		  digits[count] = (number % 10) + 0x30;
-		  number = number / 10;
-		  count++;
+ 	  while(number > 0){
+ 		  if (number == 0){
+ 			  LCD_write_data(0x30);
+ 			  return;
+ 		  }
+ 		  digits[count] = (number % 10) + 0x30;
+ 		  number = number / 10;
+ 		  count++;
 
-	  }
-	  for (int i =0 ; i < 16 ; i ++){
-		  LCD_write_data(digits[i]);
-
-
-	  }
-	  LCD_write_command(0xC0);
-
-	  for (int i =16 ; i < 32 ; i ++){
-	 		  LCD_write_data(digits[i]);
+ 	  }
+ 	  LCD_write_command(0xC0);
+ 	  for (int i =0 ; i < 10 ; i ++){
+ 		  LCD_write_data(digits[i]);
 
 
-	 	  }
-	  LCD_write_command(0xC0);
+ 	  }
 
-//	  LCD_write_command(0xC0);
+ 	  LCD_write_command(0x02);
 
-//	   while (count > 0){
-//			count--;
-//			LCD_write_data(digits[count]);
-//		}
-//	  LCD_write_command(0x02);
-  }
+ //	  LCD_write_command(0xC0);
+
+ //	   while (count > 0){
+ //			count--;
+ //			LCD_write_data(digits[count]);
+ //		}
+ //	  LCD_write_command(0x02);
+   }
 
 
   uint32_t random_number = 0;
 
   while (1)
   {
-	  first_part_message();
-	  clear_display();
-	  HAL_Delay(5000);
+	 first_part_message();
 
 	  if(!(RNG ->SR & (1 << 6)) && !(RNG ->SR & (1 << 5))){
+
 
 	 	  if(RNG ->SR & (1 << 0)){
 	 		  random_number = RNG->DR;
@@ -205,9 +162,6 @@ int main(void)
 	  clear_display();
 
 
-    /* USER CODE END WHILE */
-
-    /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
 }
@@ -231,16 +185,11 @@ void SystemClock_Config(void)
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
   */
-  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI;
-  RCC_OscInitStruct.HSIState = RCC_HSI_ON;
-  RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
-  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
-  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSI;
-  RCC_OscInitStruct.PLL.PLLM = 1;
-  RCC_OscInitStruct.PLL.PLLN = 10;
-  RCC_OscInitStruct.PLL.PLLP = RCC_PLLP_DIV7;
-  RCC_OscInitStruct.PLL.PLLQ = RCC_PLLQ_DIV2;
-  RCC_OscInitStruct.PLL.PLLR = RCC_PLLR_DIV2;
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_MSI;
+  RCC_OscInitStruct.MSIState = RCC_MSI_ON;
+  RCC_OscInitStruct.MSICalibrationValue = 0;
+  RCC_OscInitStruct.MSIClockRange = RCC_MSIRANGE_11;
+  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
   {
     Error_Handler();
@@ -250,15 +199,25 @@ void SystemClock_Config(void)
   */
   RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
                               |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
-  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_MSI;
   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
 
-  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_4) != HAL_OK)
+  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_2) != HAL_OK)
   {
     Error_Handler();
   }
+
+
+  RCC_PeriphCLKInitTypeDef PeriphClkInit = {0};
+  PeriphClkInit.PeriphClockSelection = RCC_PERIPHCLK_RNG;
+  PeriphClkInit.RngClockSelection    = RCC_RNGCLKSOURCE_MSI;
+  if (HAL_RCCEx_PeriphCLKConfig(&PeriphClkInit) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
 }
 
 /**
