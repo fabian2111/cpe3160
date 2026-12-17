@@ -21,11 +21,7 @@
 #include "math.h"
 #include "Keypad.h"
 #include "DAC.h"
-
-
-
 #define TRI_N 60
-
 
 /*  function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
@@ -51,9 +47,7 @@ void tim2_init(){
 	  __enable_irq();
 	  NVIC->ISER[0] = (1 << (TIM2_IRQn & 0x1F));
 	  RCC->APB1ENR1 |= (RCC_APB1ENR1_TIM2EN);
-//	  TIM2->CCR1 = 39999;
 	  TIM2->CCR1 = default_ccr1;
-//	  TIM2->ARR = 79999;
 	  TIM2->ARR = default_arr;
 	  TIM2->PSC = 0;
 	  TIM2->DIER |= (TIM_DIER_CC1IE | TIM_DIER_UIE);
@@ -84,25 +78,10 @@ uint16_t sine_vals[] =
 int len = 62;
 volatile int curPos = 0;
 volatile int triangleFlag = 0;
-
-// [ADDED] sine_step = how many table entries to jump per point. 1 = all 62 points, 2 = every other entry (31 points).
-//         Used at 500 Hz so each point gets ~2x as long for the ISR to finish.
 volatile int sine_step = 1;
-// [ADDED] tri_n = points per triangle period currently in use (60 normally, 30 at 500 Hz). Replaces using TRI_N directly in the ISR.
 volatile int tri_n = TRI_N;
-// [ADDED] tri_mv = mV added per triangle point. 100 mV with 60 points, 200 mV with 30 points so the peak is still 3000 mV.
 volatile int tri_mv = 100;
-
-//uint32_t sine_ccr = 1269;
-
-//uint32_t sine_ccr = 5161;
-
-//uint32_t sine_ccr_incr = sine_ccr;
-
-//uint32_t tri_ccr = 667;
 uint32_t tri_ccr = 10666;   // still used by the sawtooth
-
-//uint32_t tri_ccr_incr = tri_ccr;
 
 
 void TIM2_IRQHandler(void){
@@ -111,40 +90,23 @@ void TIM2_IRQHandler(void){
 		//sine
 		if(type == 6){
 
-
-//			curPos = 0;
-//			voltage = sine_vals[curPos];
-//			TIM2->CCR1 = sine_ccr;
 			voltage = sine_vals[curPos];
-//			curPos++;
-			curPos += sine_step;   // [CHANGED] was curPos++. Jump by sine_step so 500 Hz can skip every other table entry (fewer points = more time per point)
+			curPos += sine_step;
 			if(curPos >= len) curPos = 0;
 		}
 		//triangle
 		else if(type == 7) {
-//			triangleFlag = !triangleFlag;
-//			if(!triangleFlag){
-//				volt_increment = -25;
-//			}
-//			else {
-//				volt_increment = 25;
-//			}
-//
-//			voltage += volt_increment;
-//			TIM2->CCR1 = tri_ccr;
 
-//			if(curPos <= TRI_N/2){
-			if(curPos <= tri_n/2){   // [CHANGED] was TRI_N/2. tri_n can now be 30 at 500 Hz
-//				voltage = curPos * 100;
-				voltage = curPos * tri_mv;   // [CHANGED] was curPos * 100. tri_mv is 200 at 500 Hz so the peak still reaches 3000 mV
+			if(curPos <= tri_n/2){
+
+				voltage = curPos * tri_mv;
 			}
 			else {
-//				voltage = (TRI_N - curPos) * 100;
-				voltage = (tri_n - curPos) * tri_mv;   // [CHANGED] was (TRI_N - curPos) * 100, same reason as above
+
+				voltage = (tri_n - curPos) * tri_mv;
 			}
 			curPos++;
-//			if(curPos >= TRI_N) curPos = 0;
-			if(curPos >= tri_n) curPos = 0;   // [CHANGED] was TRI_N. Wrap at the number of points actually in use
+			if(curPos >= tri_n) curPos = 0;
 		}
 		//sawtooth
 		else if(type == 8){
@@ -163,19 +125,11 @@ void TIM2_IRQHandler(void){
 
 		TIM2->SR &= ~(TIM_SR_CC1IF);
 
-//		if(type == 7 || type == 8){
+
 		if(type == 8){
 			TIM2->CCR1 += tri_ccr;
 			voltage += volt_increment;
 		}
-
-
-//		if(type == 6){
-//			voltage = sine_vals[curPos];
-//			curPos++;
-//			TIM2->CCR1 += sine_ccr;
-//		}
-
 
 		if(type == 9) voltage = 0;
 
@@ -237,30 +191,23 @@ int main(void)
 			  if(type == 6 || type == 9) TIM2->CNT = 0;
 			  increment = input_num * 100;
 
-			  // [ADDED] at 500 Hz the ISR can't finish 60 points per period in time, so use half the points: sine skips every other
-			  //         table entry (31 points) and triangle uses 30 points of 200 mV. All other frequencies keep the full point count.
+
 			  if(increment == 500){
-				  sine_step = 2;         // [ADDED] sine: use every other table entry
-				  tri_n = TRI_N/2;       // [ADDED] triangle: 30 points per period
-				  tri_mv = 200;          // [ADDED] triangle: 200 mV per point so 15 steps still reach 3000 mV
+				  sine_step = 2;
+				  tri_n = TRI_N/2;
+				  tri_mv = 200;
 			  }
 			  else {
-				  sine_step = 1;         // [ADDED] sine: all 62 table entries
-				  tri_n = TRI_N;         // [ADDED] triangle: 60 points per period
-				  tri_mv = 100;          // [ADDED] triangle: 100 mV per point (30 steps up to 3000 mV)
+				  sine_step = 1;
+				  tri_n = TRI_N;
+				  tri_mv = 100;
 			  }
 
 			  new_arr = calc_arr(increment);
 
-//			  if(type == 6) new_arr = calc_arr(increment * len);
-			  if(type == 6) new_arr = calc_arr(increment * (len / sine_step));   // [CHANGED] points per period is now len/sine_step (62 or 31)
-//			  if(type == 7) new_arr = calc_arr(increment * TRI_N);
-			  if(type == 7) new_arr = calc_arr(increment * tri_n);   // [CHANGED] points per period is now tri_n (60 or 30)
+			  if(type == 6) new_arr = calc_arr(increment * (len / sine_step));
+			  if(type == 7) new_arr = calc_arr(increment * tri_n);
 			  new_ccr1 = calc_ccr1(new_arr, duty_cycle, type);
-
-//			  if(type == 6) sine_ccr = new_arr/len;
-			  // change was "if(type == 7 || type == 8)".
-//			  if(type == 7 || type == 8) tri_ccr = new_arr/120;
 			  if(type == 8) tri_ccr = new_arr/30;
 
 		  }
@@ -269,19 +216,16 @@ int main(void)
 			  new_arr = default_arr;
 			  increment = 100;
 
-			  sine_step = 1;   // [ADDED] switching waveform returns to 100 Hz, so go back to the full 62 sine points
-			  tri_n = TRI_N;   // [ADDED] and the full 60 triangle points
-			  tri_mv = 100;    // [ADDED] and 100 mV per triangle step
+			  sine_step = 1;
+			  tri_n = TRI_N;
+			  tri_mv = 100;
 
-//			  if(type == 6) new_ccr1 = sine_ccr;
 			  if(type == 6) new_arr = calc_arr(increment * len);
 			  else if(type == 7) new_arr = calc_arr(increment * TRI_N);
-//			  else if(type == 7 || type == 8) {   // original
-			  else if(type == 8) {
 
-//				  triangleFlag = 0;
+			  else if(type == 8) {
 				  volt_increment = 100;
-//				  new_ccr1 = tri_ccr;
+
 				  uint32_t steps = 3000/volt_increment;
 				  new_ccr1 = new_arr/steps;
 				  tri_ccr = new_ccr1;
