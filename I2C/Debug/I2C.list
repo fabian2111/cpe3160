@@ -7,23 +7,23 @@ Idx Name          Size      VMA       LMA       File off  Algn
                   CONTENTS, ALLOC, LOAD, READONLY, DATA
   1 .text         00001b60  08000188  08000188  00001188  2**2
                   CONTENTS, ALLOC, LOAD, READONLY, CODE
-  2 .rodata       00000058  08001ce8  08001ce8  00002ce8  2**2
+  2 .rodata       0000005c  08001ce8  08001ce8  00002ce8  2**2
                   CONTENTS, ALLOC, LOAD, READONLY, DATA
-  3 .ARM.extab    00000000  08001d40  08001d40  00003014  2**0
+  3 .ARM.extab    00000000  08001d44  08001d44  00003014  2**0
                   CONTENTS, READONLY
-  4 .ARM          00000000  08001d40  08001d40  00003014  2**0
+  4 .ARM          00000000  08001d44  08001d44  00003014  2**0
                   CONTENTS, READONLY
-  5 .preinit_array 00000000  08001d40  08001d40  00003014  2**0
+  5 .preinit_array 00000000  08001d44  08001d44  00003014  2**0
                   CONTENTS, ALLOC, LOAD, DATA
-  6 .init_array   00000004  08001d40  08001d40  00002d40  2**2
+  6 .init_array   00000004  08001d44  08001d44  00002d44  2**2
                   CONTENTS, ALLOC, LOAD, READONLY, DATA
-  7 .fini_array   00000004  08001d44  08001d44  00002d44  2**2
+  7 .fini_array   00000004  08001d48  08001d48  00002d48  2**2
                   CONTENTS, ALLOC, LOAD, READONLY, DATA
-  8 .data         00000014  20000000  08001d48  00003000  2**2
+  8 .data         00000014  20000000  08001d4c  00003000  2**2
                   CONTENTS, ALLOC, LOAD, DATA
-  9 .bss          00000024  20000014  08001d5c  00003014  2**2
+  9 .bss          00000024  20000014  08001d60  00003014  2**2
                   ALLOC
- 10 ._user_heap_stack 00000600  20000038  08001d5c  00003038  2**0
+ 10 ._user_heap_stack 00000600  20000038  08001d60  00003038  2**0
                   ALLOC
  11 .ARM.attributes 00000030  00000000  00000000  00003014  2**0
                   CONTENTS, READONLY
@@ -87,7 +87,7 @@ void I2C1_Init(void)
 {
  80001c8:	b480      	push	{r7}
  80001ca:	af00      	add	r7, sp, #0
-  //RCC->AHB2ENR |= (1U << 1);              /* GPIOB clock */
+
   RCC->AHB2ENR |= (RCC_AHB2ENR_GPIOCEN);
  80001cc:	4b29      	ldr	r3, [pc, #164]	@ (8000274 <I2C1_Init+0xac>)
  80001ce:	6cdb      	ldr	r3, [r3, #76]	@ 0x4c
@@ -95,7 +95,7 @@ void I2C1_Init(void)
  80001d2:	f043 0304 	orr.w	r3, r3, #4
  80001d6:	64d3      	str	r3, [r2, #76]	@ 0x4c
 
-  /* PB8 and PB9: 2 mode bits per pin, 10 = alternate function */
+  // PB8 and PB9: 2 mode bits per pin, 10 = alternate function
   GPIOB->MODER &= ~((3 << 16) | (3 << 18));
  80001d8:	4b27      	ldr	r3, [pc, #156]	@ (8000278 <I2C1_Init+0xb0>)
  80001da:	681b      	ldr	r3, [r3, #0]
@@ -108,20 +108,20 @@ void I2C1_Init(void)
  80001e8:	4a23      	ldr	r2, [pc, #140]	@ (8000278 <I2C1_Init+0xb0>)
  80001ea:	f443 2320 	orr.w	r3, r3, #655360	@ 0xa0000
  80001ee:	6013      	str	r3, [r2, #0]
-  GPIOB->OTYPER |= (1 << 8) | (1 << 9); /* open-drain */
+  GPIOB->OTYPER |= (1 << 8) | (1 << 9); // open-drain
  80001f0:	4b21      	ldr	r3, [pc, #132]	@ (8000278 <I2C1_Init+0xb0>)
  80001f2:	685b      	ldr	r3, [r3, #4]
  80001f4:	4a20      	ldr	r2, [pc, #128]	@ (8000278 <I2C1_Init+0xb0>)
  80001f6:	f443 7340 	orr.w	r3, r3, #768	@ 0x300
  80001fa:	6053      	str	r3, [r2, #4]
-  GPIOB->PUPDR &= ~((3 << 16) | (3 << 18)); /* no internal pulls */
+  GPIOB->PUPDR &= ~((3 << 16) | (3 << 18)); // no internal pulls
  80001fc:	4b1e      	ldr	r3, [pc, #120]	@ (8000278 <I2C1_Init+0xb0>)
  80001fe:	68db      	ldr	r3, [r3, #12]
  8000200:	4a1d      	ldr	r2, [pc, #116]	@ (8000278 <I2C1_Init+0xb0>)
  8000202:	f423 2370 	bic.w	r3, r3, #983040	@ 0xf0000
  8000206:	60d3      	str	r3, [r2, #12]
 
-  /* AFR[1] covers pins 8-15, 4 bits per pin, AF4 = I2C1 */
+  // AFR[1] covers pins 8-15, 4 bits per pin, AF4 = I2C1
   GPIOB->AFR[1] &= ~((0xFU << 0) | (0xFU << 4));
  8000208:	4b1b      	ldr	r3, [pc, #108]	@ (8000278 <I2C1_Init+0xb0>)
  800020a:	6a5b      	ldr	r3, [r3, #36]	@ 0x24
@@ -135,7 +135,7 @@ void I2C1_Init(void)
  800021a:	f043 0344 	orr.w	r3, r3, #68	@ 0x44
  800021e:	6253      	str	r3, [r2, #36]	@ 0x24
 
-  /* I2C1SEL bits 13:12, 10 = HSI16 */
+  //I2C1SEL bits 13:12, 10 = HSI16
   RCC->CCIPR &= ~(3 << 12);
  8000220:	4b14      	ldr	r3, [pc, #80]	@ (8000274 <I2C1_Init+0xac>)
  8000222:	f8d3 3088 	ldr.w	r3, [r3, #136]	@ 0x88
@@ -279,7 +279,7 @@ void I2C1_WriteByte(uint8_t data)
  8000308:	4b10      	ldr	r3, [pc, #64]	@ (800034c <I2C1_WriteByte+0x7c>)
  800030a:	f04f 32ff 	mov.w	r2, #4294967295	@ 0xffffffff
  800030e:	601a      	str	r2, [r3, #0]
-    I2C1->CR1 &= ~(1 << 0);              /* software reset */
+    I2C1->CR1 &= ~(1 << 0);              // software reset
  8000310:	4b0c      	ldr	r3, [pc, #48]	@ (8000344 <I2C1_WriteByte+0x74>)
  8000312:	681b      	ldr	r3, [r3, #0]
  8000314:	4a0b      	ldr	r2, [pc, #44]	@ (8000344 <I2C1_WriteByte+0x74>)
@@ -299,7 +299,7 @@ void I2C1_WriteByte(uint8_t data)
  8000330:	f043 0301 	orr.w	r3, r3, #1
  8000334:	6013      	str	r3, [r2, #0]
   }
-  I2C1->ICR = (1 << 5) | (1 << 4);   /* clear STOPF, NACKF */
+  I2C1->ICR = (1 << 5) | (1 << 4);   // clear STOPF, NACKF
  8000336:	4b03      	ldr	r3, [pc, #12]	@ (8000344 <I2C1_WriteByte+0x74>)
  8000338:	2230      	movs	r2, #48	@ 0x30
  800033a:	61da      	str	r2, [r3, #28]
@@ -556,7 +556,7 @@ int main(void)
  80004ee:	2100      	movs	r1, #0
  80004f0:	2001      	movs	r0, #1
  80004f2:	f7ff ffad 	bl	8000450 <LCD_SetCursor>
-    LCD_Print("Hitler");
+    LCD_Print("Doomsday");
  80004f6:	4806      	ldr	r0, [pc, #24]	@ (8000510 <main+0x58>)
  80004f8:	f7ff ffc8 	bl	800048c <LCD_Print>
  80004fc:	e003      	b.n	8000506 <main+0x4e>
@@ -1168,7 +1168,7 @@ LoopForever:
   ldr r1, =_edata
  8000784:	20000014 	.word	0x20000014
   ldr r2, =_sidata
- 8000788:	08001d48 	.word	0x08001d48
+ 8000788:	08001d4c 	.word	0x08001d4c
   ldr r2, =_sbss
  800078c:	20000014 	.word	0x20000014
   ldr r4, =_ebss
@@ -3221,7 +3221,7 @@ HAL_StatusTypeDef HAL_RCC_OscConfig(RCC_OscInitTypeDef  *RCC_OscInitStruct)
  8001354:	e014      	b.n	8001380 <HAL_RCC_OscConfig+0x298>
  8001356:	bf00      	nop
  8001358:	40021000 	.word	0x40021000
- 800135c:	08001d00 	.word	0x08001d00
+ 800135c:	08001d04 	.word	0x08001d04
  8001360:	20000000 	.word	0x20000000
  8001364:	2000000c 	.word	0x2000000c
  8001368:	4ba0      	ldr	r3, [pc, #640]	@ (80015ec <HAL_RCC_OscConfig+0x504>)
@@ -4526,7 +4526,7 @@ HAL_StatusTypeDef HAL_RCC_ClockConfig(const RCC_ClkInitTypeDef  *RCC_ClkInitStru
  8001a8a:	bd80      	pop	{r7, pc}
  8001a8c:	40022000 	.word	0x40022000
  8001a90:	40021000 	.word	0x40021000
- 8001a94:	08001d00 	.word	0x08001d00
+ 8001a94:	08001d04 	.word	0x08001d04
  8001a98:	20000000 	.word	0x20000000
  8001a9c:	2000000c 	.word	0x2000000c
 
@@ -4731,7 +4731,7 @@ uint32_t HAL_RCC_GetSysClockFreq(void)
  8001ba4:	4770      	bx	lr
  8001ba6:	bf00      	nop
  8001ba8:	40021000 	.word	0x40021000
- 8001bac:	08001d10 	.word	0x08001d10
+ 8001bac:	08001d14 	.word	0x08001d14
  8001bb0:	00f42400 	.word	0x00f42400
  8001bb4:	007a1200 	.word	0x007a1200
 
@@ -4928,10 +4928,10 @@ static HAL_StatusTypeDef RCC_SetFlashLatencyFromMSIRange(uint32_t msirange)
  8001cba:	4798      	blx	r3
  8001cbc:	3601      	adds	r6, #1
  8001cbe:	e7f2      	b.n	8001ca6 <__libc_init_array+0x1e>
- 8001cc0:	08001d40 	.word	0x08001d40
- 8001cc4:	08001d40 	.word	0x08001d40
- 8001cc8:	08001d40 	.word	0x08001d40
- 8001ccc:	08001d44 	.word	0x08001d44
+ 8001cc0:	08001d44 	.word	0x08001d44
+ 8001cc4:	08001d44 	.word	0x08001d44
+ 8001cc8:	08001d44 	.word	0x08001d44
+ 8001ccc:	08001d48 	.word	0x08001d48
 
 08001cd0 <_init>:
  8001cd0:	b5f8      	push	{r3, r4, r5, r6, r7, lr}

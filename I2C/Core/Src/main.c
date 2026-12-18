@@ -14,20 +14,20 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 void I2C1_Init(void)
 {
-  //RCC->AHB2ENR |= (1U << 1);              /* GPIOB clock */
+
   RCC->AHB2ENR |= (RCC_AHB2ENR_GPIOCEN);
 
-  /* PB8 and PB9: 2 mode bits per pin, 10 = alternate function */
+  // PB8 and PB9: 2 mode bits per pin, 10 = alternate function
   GPIOB->MODER &= ~((3 << 16) | (3 << 18));
   GPIOB->MODER |=  ((2 << 16) | (2 << 18));
-  GPIOB->OTYPER |= (1 << 8) | (1 << 9); /* open-drain */
-  GPIOB->PUPDR &= ~((3 << 16) | (3 << 18)); /* no internal pulls */
+  GPIOB->OTYPER |= (1 << 8) | (1 << 9); // open-drain
+  GPIOB->PUPDR &= ~((3 << 16) | (3 << 18)); // no internal pulls
 
-  /* AFR[1] covers pins 8-15, 4 bits per pin, AF4 = I2C1 */
+  // AFR[1] covers pins 8-15, 4 bits per pin, AF4 = I2C1
   GPIOB->AFR[1] &= ~((0xFU << 0) | (0xFU << 4));
   GPIOB->AFR[1] |=  ((4U << 0) | (4U << 4));
 
-  /* I2C1SEL bits 13:12, 10 = HSI16 */
+  //I2C1SEL bits 13:12, 10 = HSI16
   RCC->CCIPR &= ~(3 << 12);
   RCC->CCIPR |=  (2 << 12);
   RCC->APB1ENR1 |= (1 << 21);            /* I2C1 clock */
@@ -69,11 +69,11 @@ void I2C1_WriteByte(uint8_t data)
   else
   {
     i2c_error = -1;
-    I2C1->CR1 &= ~(1 << 0);              /* software reset */
+    I2C1->CR1 &= ~(1 << 0);              // software reset
     while (I2C1->CR1 & (1 << 0)) {}
     I2C1->CR1 |= (1 << 0);
   }
-  I2C1->ICR = (1 << 5) | (1 << 4);   /* clear STOPF, NACKF */
+  I2C1->ICR = (1 << 5) | (1 << 4);   // clear STOPF, NACKF
 }
 
 /* Put 4 bits on D4..D7 and pulse E */
@@ -134,7 +134,7 @@ int main(void)
     LCD_Print("I need an A+");
 
     LCD_SetCursor(1,0);
-    LCD_Print("Hitler");
+    LCD_Print("Doomsday");
   }
   else
   {

@@ -3181,18 +3181,18 @@ LOAD /Applications/STM32CubeIDE.app/Contents/Eclipse/plugins/com.st.stm32cube.id
  .debug_macro   0x000250e7      0x1cb ./Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_pwr_ex.o
  .debug_macro   0x000252b2      0x1e9 ./Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_rcc.o
 
-.debug_line     0x00000000     0x6a36
- .debug_line    0x00000000      0xd90 ./Core/Src/main.o
- .debug_line    0x00000d90      0x6d8 ./Core/Src/stm32l4xx_hal_msp.o
- .debug_line    0x00001468      0x79f ./Core/Src/stm32l4xx_it.o
- .debug_line    0x00001c07      0x740 ./Core/Src/system_stm32l4xx.o
- .debug_line    0x00002347       0x7a ./Core/Startup/startup_stm32l476rgtx.o
- .debug_line    0x000023c1      0x803 ./Drivers/BSP/STM32L4xx_Nucleo/stm32l4xx_nucleo.o
- .debug_line    0x00002bc4      0xaac ./Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal.o
- .debug_line    0x00003670      0xc43 ./Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_cortex.o
- .debug_line    0x000042b3      0xafc ./Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_gpio.o
- .debug_line    0x00004daf      0xc8a ./Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_pwr_ex.o
- .debug_line    0x00005a39      0xffd ./Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_rcc.o
+.debug_line     0x00000000     0x6a32
+ .debug_line    0x00000000      0xd8c ./Core/Src/main.o
+ .debug_line    0x00000d8c      0x6d8 ./Core/Src/stm32l4xx_hal_msp.o
+ .debug_line    0x00001464      0x79f ./Core/Src/stm32l4xx_it.o
+ .debug_line    0x00001c03      0x740 ./Core/Src/system_stm32l4xx.o
+ .debug_line    0x00002343       0x7a ./Core/Startup/startup_stm32l476rgtx.o
+ .debug_line    0x000023bd      0x803 ./Drivers/BSP/STM32L4xx_Nucleo/stm32l4xx_nucleo.o
+ .debug_line    0x00002bc0      0xaac ./Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal.o
+ .debug_line    0x0000366c      0xc43 ./Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_cortex.o
+ .debug_line    0x000042af      0xafc ./Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_gpio.o
+ .debug_line    0x00004dab      0xc8a ./Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_pwr_ex.o
+ .debug_line    0x00005a35      0xffd ./Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_rcc.o
 
 .debug_str      0x00000000    0xe463e
  .debug_str     0x00000000    0xe463e ./Core/Src/main.o

@@ -37,15 +37,15 @@ Idx Name          Size      VMA       LMA       File off  Algn
                   CONTENTS, READONLY, DEBUGGING, OCTETS
  16 .debug_macro  0002549b  00000000  00000000  0000bcf4  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 17 .debug_line   00006a36  00000000  00000000  0003118f  2**0
+ 17 .debug_line   00006a32  00000000  00000000  0003118f  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 18 .debug_str    000e463e  00000000  00000000  00037bc5  2**0
+ 18 .debug_str    000e463e  00000000  00000000  00037bc1  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 19 .comment      00000043  00000000  00000000  0011c203  2**0
+ 19 .comment      00000043  00000000  00000000  0011c1ff  2**0
                   CONTENTS, READONLY
- 20 .debug_frame  000017d4  00000000  00000000  0011c248  2**2
+ 20 .debug_frame  000017d4  00000000  00000000  0011c244  2**2
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 21 .debug_line_str 0000005e  00000000  00000000  0011da1c  2**0
+ 21 .debug_line_str 0000005e  00000000  00000000  0011da18  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
 
 Disassembly of section .text:
@@ -1410,13 +1410,11 @@ __STATIC_FORCEINLINE void __enable_irq(void)
  8000eb0:	4a18      	ldr	r2, [pc, #96]	@ (8000f14 <tim2_init+0x78>)
  8000eb2:	f043 0301 	orr.w	r3, r3, #1
  8000eb6:	6593      	str	r3, [r2, #88]	@ 0x58
-//	  TIM2->CCR1 = 39999;
 	  TIM2->CCR1 = default_ccr1;
  8000eb8:	f04f 4280 	mov.w	r2, #1073741824	@ 0x40000000
  8000ebc:	4b16      	ldr	r3, [pc, #88]	@ (8000f18 <tim2_init+0x7c>)
  8000ebe:	681b      	ldr	r3, [r3, #0]
  8000ec0:	6353      	str	r3, [r2, #52]	@ 0x34
-//	  TIM2->ARR = 79999;
 	  TIM2->ARR = default_arr;
  8000ec2:	f04f 4280 	mov.w	r2, #1073741824	@ 0x40000000
  8000ec6:	4b15      	ldr	r3, [pc, #84]	@ (8000f1c <tim2_init+0x80>)
@@ -1456,9 +1454,9 @@ __STATIC_FORCEINLINE void __enable_irq(void)
  8000f1c:	20000000 	.word	0x20000000
 
 08000f20 <TIM2_IRQHandler>:
+volatile int tri_n = TRI_N;
+volatile int tri_mv = 100;
 uint32_t tri_ccr = 10666;   // still used by the sawtooth
-
-//uint32_t tri_ccr_incr = tri_ccr;
 
 
 void TIM2_IRQHandler(void){
@@ -1484,10 +1482,6 @@ void TIM2_IRQHandler(void){
  8000f48:	2b06      	cmp	r3, #6
  8000f4a:	d117      	bne.n	8000f7c <TIM2_IRQHandler+0x5c>
 
-
-//			curPos = 0;
-//			voltage = sine_vals[curPos];
-//			TIM2->CCR1 = sine_ccr;
 			voltage = sine_vals[curPos];
  8000f4c:	4b55      	ldr	r3, [pc, #340]	@ (80010a4 <TIM2_IRQHandler+0x184>)
  8000f4e:	681b      	ldr	r3, [r3, #0]
@@ -1495,8 +1489,7 @@ void TIM2_IRQHandler(void){
  8000f52:	f832 2013 	ldrh.w	r2, [r2, r3, lsl #1]
  8000f56:	4b55      	ldr	r3, [pc, #340]	@ (80010ac <TIM2_IRQHandler+0x18c>)
  8000f58:	801a      	strh	r2, [r3, #0]
-//			curPos++;
-			curPos += sine_step;   // [CHANGED] was curPos++. Jump by sine_step so 500 Hz can skip every other table entry (fewer points = more time per point)
+			curPos += sine_step;
  8000f5a:	4b55      	ldr	r3, [pc, #340]	@ (80010b0 <TIM2_IRQHandler+0x190>)
  8000f5c:	681a      	ldr	r2, [r3, #0]
  8000f5e:	4b51      	ldr	r3, [pc, #324]	@ (80010a4 <TIM2_IRQHandler+0x184>)
@@ -1522,12 +1515,8 @@ void TIM2_IRQHandler(void){
  8000f7e:	681b      	ldr	r3, [r3, #0]
  8000f80:	2b07      	cmp	r3, #7
  8000f82:	d132      	bne.n	8000fea <TIM2_IRQHandler+0xca>
-//
-//			voltage += volt_increment;
-//			TIM2->CCR1 = tri_ccr;
 
-//			if(curPos <= TRI_N/2){
-			if(curPos <= tri_n/2){   // [CHANGED] was TRI_N/2. tri_n can now be 30 at 500 Hz
+			if(curPos <= tri_n/2){
  8000f84:	4b4c      	ldr	r3, [pc, #304]	@ (80010b8 <TIM2_IRQHandler+0x198>)
  8000f86:	681b      	ldr	r3, [r3, #0]
  8000f88:	0fda      	lsrs	r2, r3, #31
@@ -1538,8 +1527,8 @@ void TIM2_IRQHandler(void){
  8000f92:	681b      	ldr	r3, [r3, #0]
  8000f94:	429a      	cmp	r2, r3
  8000f96:	db0b      	blt.n	8000fb0 <TIM2_IRQHandler+0x90>
-//				voltage = curPos * 100;
-				voltage = curPos * tri_mv;   // [CHANGED] was curPos * 100. tri_mv is 200 at 500 Hz so the peak still reaches 3000 mV
+
+				voltage = curPos * tri_mv;
  8000f98:	4b42      	ldr	r3, [pc, #264]	@ (80010a4 <TIM2_IRQHandler+0x184>)
  8000f9a:	681b      	ldr	r3, [r3, #0]
  8000f9c:	b29a      	uxth	r2, r3
@@ -1553,8 +1542,8 @@ void TIM2_IRQHandler(void){
  8000fae:	e00d      	b.n	8000fcc <TIM2_IRQHandler+0xac>
 			}
 			else {
-//				voltage = (TRI_N - curPos) * 100;
-				voltage = (tri_n - curPos) * tri_mv;   // [CHANGED] was (TRI_N - curPos) * 100, same reason as above
+
+				voltage = (tri_n - curPos) * tri_mv;
  8000fb0:	4b41      	ldr	r3, [pc, #260]	@ (80010b8 <TIM2_IRQHandler+0x198>)
  8000fb2:	681a      	ldr	r2, [r3, #0]
  8000fb4:	4b3b      	ldr	r3, [pc, #236]	@ (80010a4 <TIM2_IRQHandler+0x184>)
@@ -1575,8 +1564,7 @@ void TIM2_IRQHandler(void){
  8000fd0:	3301      	adds	r3, #1
  8000fd2:	4a34      	ldr	r2, [pc, #208]	@ (80010a4 <TIM2_IRQHandler+0x184>)
  8000fd4:	6013      	str	r3, [r2, #0]
-//			if(curPos >= TRI_N) curPos = 0;
-			if(curPos >= tri_n) curPos = 0;   // [CHANGED] was TRI_N. Wrap at the number of points actually in use
+			if(curPos >= tri_n) curPos = 0;
  8000fd6:	4b33      	ldr	r3, [pc, #204]	@ (80010a4 <TIM2_IRQHandler+0x184>)
  8000fd8:	681a      	ldr	r2, [r3, #0]
  8000fda:	4b37      	ldr	r3, [pc, #220]	@ (80010b8 <TIM2_IRQHandler+0x198>)
@@ -1827,37 +1815,36 @@ int main(void)
  800117e:	4a56      	ldr	r2, [pc, #344]	@ (80012d8 <main+0x210>)
  8001180:	6013      	str	r3, [r2, #0]
 
-			  // [ADDED] at 500 Hz the ISR can't finish 60 points per period in time, so use half the points: sine skips every other
-			  //         table entry (31 points) and triangle uses 30 points of 200 mV. All other frequencies keep the full point count.
+
 			  if(increment == 500){
  8001182:	4b55      	ldr	r3, [pc, #340]	@ (80012d8 <main+0x210>)
  8001184:	681b      	ldr	r3, [r3, #0]
  8001186:	f5b3 7ffa 	cmp.w	r3, #500	@ 0x1f4
  800118a:	d109      	bne.n	80011a0 <main+0xd8>
-				  sine_step = 2;         // [ADDED] sine: use every other table entry
+				  sine_step = 2;
  800118c:	4b53      	ldr	r3, [pc, #332]	@ (80012dc <main+0x214>)
  800118e:	2202      	movs	r2, #2
  8001190:	601a      	str	r2, [r3, #0]
-				  tri_n = TRI_N/2;       // [ADDED] triangle: 30 points per period
+				  tri_n = TRI_N/2;
  8001192:	4b53      	ldr	r3, [pc, #332]	@ (80012e0 <main+0x218>)
  8001194:	221e      	movs	r2, #30
  8001196:	601a      	str	r2, [r3, #0]
-				  tri_mv = 200;          // [ADDED] triangle: 200 mV per point so 15 steps still reach 3000 mV
+				  tri_mv = 200;
  8001198:	4b52      	ldr	r3, [pc, #328]	@ (80012e4 <main+0x21c>)
  800119a:	22c8      	movs	r2, #200	@ 0xc8
  800119c:	601a      	str	r2, [r3, #0]
  800119e:	e008      	b.n	80011b2 <main+0xea>
 			  }
 			  else {
-				  sine_step = 1;         // [ADDED] sine: all 62 table entries
+				  sine_step = 1;
  80011a0:	4b4e      	ldr	r3, [pc, #312]	@ (80012dc <main+0x214>)
  80011a2:	2201      	movs	r2, #1
  80011a4:	601a      	str	r2, [r3, #0]
-				  tri_n = TRI_N;         // [ADDED] triangle: 60 points per period
+				  tri_n = TRI_N;
  80011a6:	4b4e      	ldr	r3, [pc, #312]	@ (80012e0 <main+0x218>)
  80011a8:	223c      	movs	r2, #60	@ 0x3c
  80011aa:	601a      	str	r2, [r3, #0]
-				  tri_mv = 100;          // [ADDED] triangle: 100 mV per point (30 steps up to 3000 mV)
+				  tri_mv = 100;
  80011ac:	4b4d      	ldr	r3, [pc, #308]	@ (80012e4 <main+0x21c>)
  80011ae:	2264      	movs	r2, #100	@ 0x64
  80011b0:	601a      	str	r2, [r3, #0]
@@ -1870,8 +1857,7 @@ int main(void)
  80011b8:	f7ff fe10 	bl	8000ddc <calc_arr>
  80011bc:	60b8      	str	r0, [r7, #8]
 
-//			  if(type == 6) new_arr = calc_arr(increment * len);
-			  if(type == 6) new_arr = calc_arr(increment * (len / sine_step));   // [CHANGED] points per period is now len/sine_step (62 or 31)
+			  if(type == 6) new_arr = calc_arr(increment * (len / sine_step));
  80011be:	4b45      	ldr	r3, [pc, #276]	@ (80012d4 <main+0x20c>)
  80011c0:	681b      	ldr	r3, [r3, #0]
  80011c2:	2b06      	cmp	r3, #6
@@ -1887,8 +1873,7 @@ int main(void)
  80011da:	4618      	mov	r0, r3
  80011dc:	f7ff fdfe 	bl	8000ddc <calc_arr>
  80011e0:	60b8      	str	r0, [r7, #8]
-//			  if(type == 7) new_arr = calc_arr(increment * TRI_N);
-			  if(type == 7) new_arr = calc_arr(increment * tri_n);   // [CHANGED] points per period is now tri_n (60 or 30)
+			  if(type == 7) new_arr = calc_arr(increment * tri_n);
  80011e2:	4b3c      	ldr	r3, [pc, #240]	@ (80012d4 <main+0x20c>)
  80011e4:	681b      	ldr	r3, [r3, #0]
  80011e6:	2b07      	cmp	r3, #7
@@ -1911,10 +1896,6 @@ int main(void)
  800120e:	68b8      	ldr	r0, [r7, #8]
  8001210:	f7ff fe02 	bl	8000e18 <calc_ccr1>
  8001214:	60f8      	str	r0, [r7, #12]
-
-//			  if(type == 6) sine_ccr = new_arr/len;
-			  // change was "if(type == 7 || type == 8)".
-//			  if(type == 7 || type == 8) tri_ccr = new_arr/120;
 			  if(type == 8) tri_ccr = new_arr/30;
  8001216:	4b2f      	ldr	r3, [pc, #188]	@ (80012d4 <main+0x20c>)
  8001218:	681b      	ldr	r3, [r3, #0]
@@ -1948,20 +1929,19 @@ int main(void)
  8001246:	2264      	movs	r2, #100	@ 0x64
  8001248:	601a      	str	r2, [r3, #0]
 
-			  sine_step = 1;   // [ADDED] switching waveform returns to 100 Hz, so go back to the full 62 sine points
+			  sine_step = 1;
  800124a:	4b24      	ldr	r3, [pc, #144]	@ (80012dc <main+0x214>)
  800124c:	2201      	movs	r2, #1
  800124e:	601a      	str	r2, [r3, #0]
-			  tri_n = TRI_N;   // [ADDED] and the full 60 triangle points
+			  tri_n = TRI_N;
  8001250:	4b23      	ldr	r3, [pc, #140]	@ (80012e0 <main+0x218>)
  8001252:	223c      	movs	r2, #60	@ 0x3c
  8001254:	601a      	str	r2, [r3, #0]
-			  tri_mv = 100;    // [ADDED] and 100 mV per triangle step
+			  tri_mv = 100;
  8001256:	4b23      	ldr	r3, [pc, #140]	@ (80012e4 <main+0x21c>)
  8001258:	2264      	movs	r2, #100	@ 0x64
  800125a:	601a      	str	r2, [r3, #0]
 
-//			  if(type == 6) new_ccr1 = sine_ccr;
 			  if(type == 6) new_arr = calc_arr(increment * len);
  800125c:	4b1d      	ldr	r3, [pc, #116]	@ (80012d4 <main+0x20c>)
  800125e:	681b      	ldr	r3, [r3, #0]
@@ -1991,19 +1971,17 @@ int main(void)
  8001290:	f7ff fda4 	bl	8000ddc <calc_arr>
  8001294:	60b8      	str	r0, [r7, #8]
  8001296:	e043      	b.n	8001320 <main+0x258>
-//			  else if(type == 7 || type == 8) {   // original
+
 			  else if(type == 8) {
  8001298:	4b0e      	ldr	r3, [pc, #56]	@ (80012d4 <main+0x20c>)
  800129a:	681b      	ldr	r3, [r3, #0]
  800129c:	2b08      	cmp	r3, #8
  800129e:	d12f      	bne.n	8001300 <main+0x238>
-
-//				  triangleFlag = 0;
 				  volt_increment = 100;
  80012a0:	4b16      	ldr	r3, [pc, #88]	@ (80012fc <main+0x234>)
  80012a2:	2264      	movs	r2, #100	@ 0x64
  80012a4:	601a      	str	r2, [r3, #0]
-//				  new_ccr1 = tri_ccr;
+
 				  uint32_t steps = 3000/volt_increment;
  80012a6:	4b15      	ldr	r3, [pc, #84]	@ (80012fc <main+0x234>)
  80012a8:	681b      	ldr	r3, [r3, #0]
